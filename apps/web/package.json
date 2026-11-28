@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@Christus-Veritas-Technologies/db": "workspace:*",
+    "@Christus-Veritas-Technologies/brand": "workspace:*",
     "@Christus-Veritas-Technologies/env": "workspace:*",
     "@Christus-Veritas-Technologies/ui": "workspace:*",
-    "@prisma/client": "catalog:",
+    "@Christus-Veritas-Technologies/validators": "workspace:*",
     "babel-plugin-react-compiler": "^1.0.0",
     "dotenv": "catalog:",
     "framer-motion": "^12.43.0",
@@ -20,6 +21,7 @@
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "server-only": "^0.0.1",
     "sonner": "catalog:",
     "zod": "catalog:"
   },

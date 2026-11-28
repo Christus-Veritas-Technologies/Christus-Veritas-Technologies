@@ -1,9 +1,19 @@
 import "@Christus-Veritas-Technologies/env/web";
 import type { NextConfig } from "next";
 
+// The Hono API (apps/server). Rewrites are fixed at build time, so set API_URL before `next build`.
+const apiUrl = (process.env.API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
+  // The browser only ever talks to this site; these public endpoints are proxied to the API.
+  async rewrites() {
+    return [
+      { source: "/api/claim", destination: `${apiUrl}/claim` },
+      { source: "/api/contact", destination: `${apiUrl}/contact` },
+    ];
+  },
 };
 
 export default nextConfig;
