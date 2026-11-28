@@ -45,6 +45,9 @@ model Claim {
   startWhen     String?
   paymentMethod String?
 
+  /// Set once an admin turns this application into a customer.
+  customer Customer?
+
   @@index([status, createdAt])
   @@map("claims")
 }
@@ -57,7 +60,110 @@ model ContactRequest {
   name      String
   phone     String
   message   String?
+  /// When an admin marked the enquiry as dealt with.
+  handledAt DateTime?
 
   @@index([createdAt])
   @@map("contact_requests")
+}
+
+/// A client CVT bills. Created by hand in the admin or from an accepted claim.
+model Customer {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name      String
+  company   String?
+  email     String?
+  phone     String?
+  address   String?
+  notes     String?
+
+  claimId String? @unique
+  claim   Claim?  @relation(fields: [claimId], references: [id], onDelete: SetNull)
+
+  invoices     Invoice[]
+  paymentLinks PaymentLink[]
+
+  @@index([createdAt])
+  @@map("customers")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  VOID
+}
+
+/// A bill for a customer. Amounts are stored in cents.
+model Invoice {
+  id        String        @id @default(cuid())
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  /// Human-readable number, e.g. CVT-0001.
+  number    String        @unique
+  status    InvoiceStatus @default(DRAFT)
+  issueDate DateTime      @default(now())
+  dueDate   DateTime?
+  currency  String        @default("USD")
+  notes     String?
+  paidAt    DateTime?
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  items        InvoiceItem[]
+  paymentLinks PaymentLink[]
+
+  @@index([status, createdAt])
+  @@index([customerId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String @id @default(cuid())
+  position    Int
+  description String
+  quantity    Int
+  /// Price of one unit, in cents.
+  unitPrice   Int
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+enum PaymentLinkStatus {
+  ACTIVE
+  PAID
+  CANCELLED
+}
+
+/// A shareable /pay/<code> page on the public site. Amount is in cents.
+model PaymentLink {
+  id           String            @id @default(cuid())
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  /// Short public code used in the URL.
+  code         String            @unique
+  title        String
+  description  String?
+  amount       Int
+  currency     String            @default("USD")
+  /// How to pay (EcoCash number, bank details...), shown on the public page.
+  instructions String?
+  status       PaymentLinkStatus @default(ACTIVE)
+  expiresAt    DateTime?
+  paidAt       DateTime?
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  invoiceId  String?
+  invoice    Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("payment_links")
 }
