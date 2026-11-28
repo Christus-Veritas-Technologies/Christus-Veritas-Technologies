@@ -6,7 +6,7 @@ import { Input, TextArea, Chips } from "@/components/ui/Fields";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/brand/Neon";
 import { company } from "@/content/site";
-import { contactSchema, fieldErrors } from "@/lib/validation";
+import { contactSchema, fieldErrors } from "@Christus-Veritas-Technologies/validators/public";
 
 /** Trigger button + quick-contact drawer. */
 export function ContactDrawer({ label = "Not sure which? Talk to us →" }: { label?: string }) {
