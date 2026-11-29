@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same PR or branch cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Prisma's config needs a URL even when nothing connects (install runs `prisma generate`).
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cvt?schema=public
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  build:
+    name: Typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check-types
+      - name: Build server, site and admin
+        # Same API_URL as docker-compose.yml: the Next apps bake their /api proxy target in at build time.
+        run: pnpm turbo build --filter=server --filter=web --filter=admin
+        env:
+          API_URL: http://server:3000
+      - name: Check the front ends proxy to API_URL
+        run: |
+          node -e '
+            for (const app of ["web", "admin"]) {
+              const { rewrites } = require(`./apps/${app}/.next/routes-manifest.json`);
+              const targets = [...rewrites.beforeFiles, ...rewrites.afterFiles, ...rewrites.fallback].map((r) => r.destination);
+              if (!targets.length || !targets.every((t) => t.startsWith("http://server:3000/"))) {
+                console.error(`${app} proxies to ${targets.join(", ") || "nothing"}, expected http://server:3000`);
+                process.exit(1);
+              }
+              console.log(`${app}: ${targets.join(", ")}`);
+            }'
+
+  api:
+    name: API and database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cvt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cvt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ADMIN_EMAIL: ci@example.com
+      ADMIN_PASSWORD: ci-password-123
+      PUBLIC_SITE_URL: http://localhost:3001
+      PORT: "3000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations to an empty database
+        run: pnpm --filter @Christus-Veritas-Technologies/db exec prisma migrate deploy
+      - name: Check the schema has no changes missing a migration
+        # Exit code 2 means the migrated database differs from schema.prisma: run `pnpm db:migrate` and commit the migration.
+        run: pnpm --filter @Christus-Veritas-Technologies/db exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
+      - run: pnpm turbo build --filter=server
+      - name: Start the API
+        run: |
+          node apps/server/dist/index.js > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/health && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: Smoke test the API
+        run: pnpm --filter server test:smoke
+        env:
+          API_URL: http://localhost:3000
+      - name: Server log
+        if: always()
+        run: cat server.log || true
+
+  compose:
+    name: Docker Compose file
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+        env:
+          POSTGRES_PASSWORD: ci
+          ADMIN_EMAIL: ci@example.com
+          ADMIN_PASSWORD: ci-password-123

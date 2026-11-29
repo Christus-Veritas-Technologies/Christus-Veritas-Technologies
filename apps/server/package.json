@@ -10,7 +10,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsdown",
     "start": "node dist/index.js",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test:smoke": "node test/smoke.mjs"
   },
   "dependencies": {
     "@Christus-Veritas-Technologies/db": "workspace:*",
