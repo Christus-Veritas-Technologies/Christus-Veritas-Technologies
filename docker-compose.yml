@@ -1,31 +1,55 @@
-# Christus Veritas Technologies: the whole stack (PostgreSQL + Next.js web app) in one file.
+# Christus Veritas Technologies: the whole stack in one file.
+#   db     PostgreSQL 18
+#   server Hono API (apps/server): the only service that talks to the database
+#   web    public site (apps/web), proxies /api/claim and /api/contact to the server
+#   admin  admin app (apps/admin), proxies /api/admin/* to the server
 #
 # Deploy: Coolify "Docker Compose" build pack pointing at /docker-compose.yml (see README.md),
-# or locally with:  POSTGRES_PASSWORD=change-me docker compose up -d --build
+# or locally with:
+#   POSTGRES_PASSWORD=change-me ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=change-me-please docker compose up -d --build
 #
-# Required variable: POSTGRES_PASSWORD (letters and numbers only, it goes into a URL).
-# Optional:          POSTGRES_USER (default postgres), POSTGRES_DB (default cvt).
+# Required: POSTGRES_PASSWORD (letters and numbers only, it goes into a URL), ADMIN_EMAIL, ADMIN_PASSWORD (8+ characters).
+# Optional: PUBLIC_SITE_URL (public site address used in payment links), AUTH_SECRET (signs admin sessions),
+#           POSTGRES_USER (default postgres), POSTGRES_DB (default cvt).
 
 name: cvt
 
-# The web image is built from this inline Dockerfile, so the repo needs no separate Dockerfile.
-x-web-dockerfile: &web-dockerfile |
-  FROM node:24-bookworm-slim
+# One inline Dockerfile builds the whole workspace once; each service picks its own final stage.
+# BuildKit caches the shared "build" stage, so the three images don't rebuild it three times.
+x-dockerfile: &dockerfile |
+  FROM node:24-bookworm-slim AS build
   ENV NEXT_TELEMETRY_DISABLED=1
   RUN npm install -g pnpm@11.4.0
   WORKDIR /app
-
-  # Install the whole pnpm workspace (this also runs `prisma generate` in packages/db).
   COPY . .
   # Prisma config and env validation need a URL at build time; nothing connects to it during the build.
   ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
+  # The Next apps bake their /api proxy target in at build time: the server's name on the compose network.
+  ENV API_URL=http://server:3000
+  # Install the workspace (this also runs `prisma generate`), then build the server, site and admin.
   RUN pnpm install --frozen-lockfile
-  RUN pnpm --filter web build
-
+  RUN pnpm turbo build --filter=server --filter=web --filter=admin
   ENV NODE_ENV=production
+
+  FROM build AS server
   EXPOSE 3000
-  # Apply pending Prisma migrations, then serve the site.
-  CMD ["sh", "-c", "pnpm --filter @Christus-Veritas-Technologies/db exec prisma migrate deploy && exec pnpm --filter web exec next start -H 0.0.0.0 -p 3000"]
+  # Apply pending Prisma migrations, then start the API.
+  CMD ["sh", "-c", "pnpm --filter @Christus-Veritas-Technologies/db exec prisma migrate deploy && exec node apps/server/dist/index.js"]
+
+  FROM build AS web
+  EXPOSE 3000
+  CMD ["pnpm", "--filter", "web", "exec", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
+
+  FROM build AS admin
+  EXPOSE 3000
+  CMD ["pnpm", "--filter", "admin", "exec", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
+
+x-next-healthcheck: &next-healthcheck
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000', { redirect: 'manual' }).then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 60s
 
 services:
   db:
@@ -45,26 +69,66 @@ services:
       retries: 10
       start_period: 10s
 
-  web:
+  server:
     build:
       context: .
-      dockerfile_inline: *web-dockerfile
+      dockerfile_inline: *dockerfile
+      target: server
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      PORT: "3000"
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cvt}?schema=public
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://christusveritastech.co.zw}
     depends_on:
       db:
         condition: service_healthy
-    # Coolify's proxy routes your domain to this port; no host port is published.
+    # Internal only: the site and admin reach it as http://server:3000. Give it no domain in Coolify.
     expose:
       - "3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile_inline: *dockerfile
+      target: web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_URL: http://server:3000
+    depends_on:
+      server:
+        condition: service_healthy
+    # Coolify's proxy routes the site's domain to this port; no host port is published.
+    expose:
+      - "3000"
+    healthcheck: *next-healthcheck
+
+  admin:
+    build:
+      context: .
+      dockerfile_inline: *dockerfile
+      target: admin
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_URL: http://server:3000
+    depends_on:
+      server:
+        condition: service_healthy
+    # Coolify's proxy routes the admin domain (e.g. admin.christusveritastech.co.zw) to this port.
+    expose:
+      - "3000"
+    healthcheck: *next-healthcheck
 
 volumes:
   cvt-postgres:

@@ -7,7 +7,7 @@ import { Input, TextArea, ChoiceCards, Chips } from "@/components/ui/Fields";
 import { Button } from "@/components/ui/Button";
 import { CVTMark } from "@/components/brand/CVTMark";
 import { c } from "@/lib/tokens";
-import { claimSchema, fieldErrors } from "@/lib/validation";
+import { claimSchema, fieldErrors } from "@Christus-Veritas-Technologies/validators/public";
 
 type Result = { ok: boolean; errors?: Record<string, string> };
 

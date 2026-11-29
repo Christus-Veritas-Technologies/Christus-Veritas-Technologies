@@ -1,0 +1,17 @@
+@import "@Christus-Veritas-Technologies/ui/globals.css";
+@import "@Christus-Veritas-Technologies/brand/styles.css";
+
+@layer base {
+  body {
+    background: var(--surface);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

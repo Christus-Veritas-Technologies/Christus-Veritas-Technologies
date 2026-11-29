@@ -1,0 +1,33 @@
+{
+  "name": "server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsdown",
+    "start": "node dist/index.js",
+    "check-types": "tsc --noEmit",
+    "test:smoke": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "@Christus-Veritas-Technologies/db": "workspace:*",
+    "@Christus-Veritas-Technologies/env": "workspace:*",
+    "@Christus-Veritas-Technologies/validators": "workspace:*",
+    "@hono/node-server": "^1.19.0",
+    "@hono/zod-validator": "^0.7.0",
+    "dotenv": "catalog:",
+    "hono": "^4.10.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@Christus-Veritas-Technologies/config": "workspace:*",
+    "@types/node": "^22.13.14",
+    "tsdown": "^0.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "catalog:"
+  }
+}
