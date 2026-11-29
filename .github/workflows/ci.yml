@@ -113,3 +113,29 @@ jobs:
           POSTGRES_PASSWORD: ci
           ADMIN_EMAIL: ci@example.com
           ADMIN_PASSWORD: ci-password-123
+
+  # Merges a pull request into main once every job above has passed on its latest commit.
+  # Skipped for drafts, pull requests from forks, and anything labelled "no-automerge".
+  automerge:
+    name: Automerge
+    needs: [build, api, compose]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'no-automerge')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the pull request
+        # --match-head-commit refuses to merge if new commits landed after these checks started.
+        run: gh pr merge "$PR" --repo "$REPO" --merge --match-head-commit "$SHA"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}

@@ -70,6 +70,16 @@ pnpm run dev                                   # server :3000, web :3001, admin 
 
 Scripts: `dev`, `dev:web`, `dev:admin`, `dev:server`, `build`, `check-types`, `db:migrate`, `db:generate`, `db:studio`.
 
+## CI and automerge
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It has three jobs:
+
+- **Typecheck and build:** typechecks every package and builds the server, site and admin. It also checks that both front ends proxy to `API_URL`.
+- **API and database:** applies the migrations to an empty PostgreSQL 18 database and fails if `schema.prisma` has changes without a migration. Then it starts the server and runs `apps/server/test/smoke.mjs` (applications, customers, invoices, payment links and sign-in).
+- **Docker Compose file:** validates `docker-compose.yml`.
+
+When all three pass, the **Automerge** job merges the pull request into `main` with a merge commit. It skips drafts, pull requests from forks, and pull requests labelled `no-automerge`. Add that label, or open the PR as a draft, when you want to hold a PR for review.
+
 ## Deployment (Docker Compose / Coolify)
 
 `docker-compose.yml` runs everything: `db` (PostgreSQL 18), `server`, `web` and `admin`. One Dockerfile, inlined in the compose file, builds the workspace once, and each service starts from its own final stage. The server applies pending Prisma migrations on every start. `web` and `admin` wait for the server to be healthy.
