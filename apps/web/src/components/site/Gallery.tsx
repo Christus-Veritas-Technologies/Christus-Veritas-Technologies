@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/Button";
 import type { AppEntry } from "@/content/site";
 import { c } from "@/lib/tokens";
 
-export function Gallery({ app, onClose }: { app: AppEntry | null; onClose: () => void }) {
-  const [i, setI] = useState(0);
-  useEffect(() => setI(0), [app?.slug]);
+/** Full-screen screenshot viewer for one project, opened at `start`. */
+export function Gallery({ app, start = 0, onClose }: { app: AppEntry | null; start?: number; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  useEffect(() => setI(start), [app?.slug, start]);
   const n = app?.screens.length ?? 1;
   const arrow = (dir: -1 | 1): React.CSSProperties => ({ position: "absolute", [dir < 0 ? "left" : "right"]: 16, top: "50%", marginTop: -24, width: 48, height: 48, borderRadius: "50%", background: "#FFF", border: "none", cursor: "pointer", fontSize: 20, boxShadow: "0 8px 24px -8px rgba(0,0,0,.35)", zIndex: 2 });
   return (
@@ -29,7 +30,7 @@ export function Gallery({ app, onClose }: { app: AppEntry | null; onClose: () =>
           </div>
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="px-5 py-6 md:px-9 md:py-10" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ font: "500 10.5px/1 var(--font-mono), monospace", letterSpacing: ".14em", color: c.steel }}>SCREEN {i + 1} / {n}</span><CloseButton onClick={onClose} /></div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span style={{ font: "800 clamp(30px, 4vw, 40px)/1 var(--font-sora), sans-serif", letterSpacing: "-0.035em" }}>{app.name}</span><span style={{ font: "400 15px/1.55 var(--font-sora), sans-serif", color: c.steel }}>{app.line}</span></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span style={{ font: "800 clamp(30px, 4vw, 40px)/1 var(--font-sora), sans-serif", letterSpacing: "-0.035em" }}>{app.name}</span><span style={{ font: "400 15px/1.55 var(--font-sora), sans-serif", color: c.steel }}>{app.summary}</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", background: c.surface, borderRadius: 14, overflow: "hidden" }}><Dot /><AnimatePresence mode="wait"><motion.span key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} style={{ font: "600 15px/1.3 var(--font-sora), sans-serif" }}>{app.screens[i].caption}</motion.span></AnimatePresence></div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginTop: "auto" }}>
               {app.screens.map((s, k) => (
@@ -38,7 +39,7 @@ export function Gallery({ app, onClose }: { app: AppEntry | null; onClose: () =>
                 </motion.button>
               ))}
             </div>
-            <Button href="/claim" dot full size="lg">I want one like this</Button>
+            <Button href="/start" dot full size="lg">Start a project like this</Button>
           </motion.div>
         </div>
       )}

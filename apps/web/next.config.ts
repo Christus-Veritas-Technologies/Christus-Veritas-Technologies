@@ -7,6 +7,10 @@ const apiUrl = (process.env.API_URL ?? "http://localhost:3000").replace(/\/$/, "
 const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
+  // The old $100-offer form moved to /start.
+  async redirects() {
+    return [{ source: "/claim", destination: "/start", permanent: true }];
+  },
   // The browser only ever talks to this site; these public endpoints are proxied to the API.
   async rewrites() {
     return [

@@ -5,11 +5,11 @@ import { Drawer, CloseButton } from "@/components/ui/Overlay";
 import { Input, TextArea, Chips } from "@/components/ui/Fields";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/brand/Neon";
-import { company } from "@/content/site";
+import { whatsappHref } from "@/content/site";
 import { contactSchema, fieldErrors } from "@Christus-Veritas-Technologies/validators/public";
 
 /** Trigger button + quick-contact drawer. */
-export function ContactDrawer({ label = "Not sure which? Talk to us →" }: { label?: string }) {
+export function ContactDrawer({ label = "Not sure which? Ask us →" }: { label?: string }) {
   const [open, setOpen] = useState(false);
   const [need, setNeed] = useState("Mobile app");
   const [form, setForm] = useState({ name: "", phone: "", message: "" });
@@ -50,9 +50,9 @@ export function ContactDrawer({ label = "Not sure which? Talk to us →" }: { la
         <Chips label="I'm interested in" options={["Mobile app", "Website", "POS system", "Custom software"]} value={need} onChange={setNeed} />
         <Input label="Your name" placeholder="e.g. Tendai Moyo" autoComplete="name" value={form.name} onChange={set("name")} error={errors.name || undefined} />
         <Input label="Phone (WhatsApp)" placeholder="+263 77 000 0000" type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} error={errors.phone || undefined} />
-        <TextArea label="Tell us a little more" rows={4} placeholder="What does your business do, and what should the software help with?" value={form.message} onChange={set("message")} error={errors.message || undefined} />
+        <TextArea label="Tell us a little more" rows={4} placeholder="What does your business do, and what's taking up too much time or money right now?" value={form.message} onChange={set("message")} error={errors.message || undefined} />
         <Button type="submit" dot full size="lg" disabled={sending}>{sending ? "Sending…" : "Send to CVT"}</Button>
-        <Button variant="secondary" full href={company.whatsapp ? `https://wa.me/${company.whatsapp}` : "#"}>Chat on WhatsApp</Button>
+        <Button variant="secondary" full href={whatsappHref}>Chat on WhatsApp</Button>
       </form>
     </Drawer>
   </>);
