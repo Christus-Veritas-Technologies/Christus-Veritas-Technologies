@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { Phone } from "@/components/devices/Phone";
 import { NeonDisc, Eyebrow, Dot } from "@/components/brand/Neon";
 import { CVTMark } from "@/components/brand/CVTMark";
@@ -6,15 +7,17 @@ import { Reveal, Float } from "@/components/ui/Reveal";
 import { Fit, NudgeLink, Section } from "@/components/ui/Motion";
 import { Accordion } from "@/components/ui/Accordion";
 import { ProjectCard } from "@/components/site/ProjectCard";
+import { ClientSpotlight } from "@/components/site/ClientSpotlight";
 import { FinalCTA, Outcomes, Process, SectionHead } from "@/components/site/Sections";
-import { apps, company, faqs, projects, services } from "@/content/site";
+import { apps, faqs, projects, services } from "@/content/site";
 import { c } from "@/lib/tokens";
 
 const app = (s: string) => apps.find((a) => a.slug === s)!;
 
 export default function Home() {
   const pos = app("smm-pos"), dv = app("designvantage"), iron = app("iron-sets");
-  const [featured, ...rest] = projects;
+  const clients = projects.filter((p) => p.kind === "client");
+  const products = projects.filter((p) => p.kind === "product");
   return (<>
     <Section className="container py-8 md:pt-12 md:pb-10" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 440px), 1fr))", gap: 40, alignItems: "center" }}>
       <Reveal style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 24 }}>
@@ -40,7 +43,7 @@ export default function Home() {
 
     <Section as="div" className="container pt-2 pb-14" style={{ display: "flex", alignItems: "center", gap: "16px 28px", flexWrap: "wrap" }}>
       <Eyebrow style={{ fontSize: 11, letterSpacing: ".12em" }}>Clients include</Eyebrow>
-      {company.clients.map((n) => <span key={n} style={{ font: "800 17px/1 var(--font-montserrat), sans-serif", letterSpacing: ".02em", textTransform: "uppercase" }}>{n}</span>)}
+      {clients.map((p) => <NudgeLink key={p.slug} href={`/work/${p.slug}` as Route} nudge={3} style={{ font: "800 17px/1 var(--font-montserrat), sans-serif", letterSpacing: ".02em", textTransform: "uppercase" }}>{p.name}</NudgeLink>)}
       <span className="hidden sm:block" style={{ flex: 1, minWidth: 40, height: 1, background: c.mist }} /><Eyebrow style={{ fontSize: 11, letterSpacing: ".12em" }}>{projects.length} projects shipped</Eyebrow>
     </Section>
 
@@ -48,11 +51,15 @@ export default function Home() {
       <div className="container" style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
           <SectionHead eyebrow="Our work" title="Don't take our word for it." accent="Look at the work." />
-          <p style={{ margin: 0, maxWidth: 380, font: "400 15px/1.6 var(--font-sora), sans-serif", color: c.steel }}>Systems we built for clients and products we run ourselves. Open any project to see the screens, the problem it solves and what it changes.</p>
+          <p style={{ margin: 0, maxWidth: 380, font: "400 15px/1.6 var(--font-sora), sans-serif", color: c.steel }}>Real systems running real businesses. Open any project to see every screen, the problem it solves and what it changes.</p>
+        </div>
+        {clients.map((p, i) => <ClientSpotlight key={p.slug} p={p} flip={i % 2 === 1} />)}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", paddingTop: 24 }}>
+          <Reveal style={{ display: "flex", flexDirection: "column", gap: 10 }}><Eyebrow>Products we built and run</Eyebrow><span style={{ font: "800 clamp(24px, 2.6vw, 32px)/1.1 var(--font-sora), sans-serif", letterSpacing: "-0.03em" }}>Apps people use every day.</span></Reveal>
+          <p style={{ margin: 0, maxWidth: 380, font: "400 15px/1.6 var(--font-sora), sans-serif", color: c.steel }}>We build our own products too. It keeps our skills sharp, and every one of them shows the kind of app we can build for you.</p>
         </div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3" style={{ alignItems: "start" }}>
-          <Reveal className="md:col-span-2"><ProjectCard p={featured} featured /></Reveal>
-          {rest.slice(0, 4).map((p, i) => <Reveal key={p.slug} delay={(i + 1) * 0.06}><ProjectCard p={p} /></Reveal>)}
+          {products.slice(0, 3).map((p, i) => <Reveal key={p.slug} delay={i * 0.06}><ProjectCard p={p} /></Reveal>)}
         </div>
         <Reveal style={{ display: "flex", justifyContent: "center" }}><Button href="/work" variant="secondary" size="lg">See all {projects.length} projects</Button></Reveal>
       </div>
