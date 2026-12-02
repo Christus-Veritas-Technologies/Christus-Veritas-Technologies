@@ -45,7 +45,7 @@ export default function Customer() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" style={{ alignItems: "start" }}>
         <Card title="Details" delay={0.1}>
           <Facts items={[{ label: "Phone", value: cu.phone }, { label: "Email", value: cu.email && <a href={`mailto:${cu.email}`} style={{ color: c.blue }}>{cu.email}</a> }, { label: "Address", value: cu.address }, { label: "Customer since", value: date(cu.createdAt) }, { label: "Notes", value: cu.notes }]} />
-          {cu.claim && <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" href={`/leads/applications/${cu.claim.id}`}>View original application</Button></div>}
+          {cu.claim && <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" href={`/leads/applications/${cu.claim.id}`}>View original request</Button></div>}
         </Card>
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <Card title="Invoices" pad={false} delay={0.15}>

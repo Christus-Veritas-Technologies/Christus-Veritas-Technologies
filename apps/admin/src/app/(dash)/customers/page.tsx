@@ -33,7 +33,7 @@ export default function Customers() {
               { header: "Added", cell: (r) => date(r.createdAt), align: "right" },
             ]}
             mobile={(r) => ({ title: r.name, sub: [r.company, r.phone].filter(Boolean).join(" · ") || "No contact details", value: `${r._count.invoices} inv.` })}
-            empty={<Empty title={q ? "No matching customers" : "No customers yet"} body={q ? "Try a different search." : "Add one by hand, or turn an application into a customer."} action={!q && <Button variant="neon" size="sm" dot href="/customers/new">New customer</Button>} />} />
+            empty={<Empty title={q ? "No matching customers" : "No customers yet"} body={q ? "Try a different search." : "Add one by hand, or turn a project request into a customer."} action={!q && <Button variant="neon" size="sm" dot href="/customers/new">New customer</Button>} />} />
         )}
       </Card>
     </Page>

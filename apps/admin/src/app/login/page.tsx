@@ -8,7 +8,7 @@ import { Reveal } from "@Christus-Veritas-Technologies/brand/components/Reveal";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-const points = ["Review $100-offer applications", "Bill customers with invoices", "Share payment links on WhatsApp"];
+const points = ["Follow up on project requests", "Bill customers with invoices", "Share payment links on WhatsApp"];
 
 export default function Login() {
   return (
