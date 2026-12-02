@@ -4,7 +4,7 @@ The CVT website, admin app, and the API behind them, in one pnpm + Turborepo wor
 
 | App | What it is | Dev port |
 | --- | --- | --- |
-| `apps/web` | Public site (Next.js 16). Claim form, contact drawer, and `/pay/<code>` payment pages. | 3001 |
+| `apps/web` | Public site (Next.js 16). Portfolio and case studies (`/work/<slug>`), the project request form (`/start`), contact drawer, and `/pay/<code>` payment pages. | 3001 |
 | `apps/admin` | Admin app (Next.js 16). Leads, customers, invoices, payment links. | 3002 |
 | `apps/server` | API (Hono on Node). The only app that talks to the database. | 3000 |
 
@@ -28,7 +28,7 @@ web (server-rendered /pay/<code>) ───────────┘
 
 Public (proxied by the site):
 
-- `POST /claim`: save a $100-offer application
+- `POST /claim`: save a project request from `/start`
 - `POST /contact`: save an enquiry
 - `GET /pay/:code`: public view of a payment link
 - `GET /health`
@@ -48,7 +48,7 @@ Sign-in is one account from the environment (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). 
 There are five sections in the sidebar:
 
 - **Dashboard**: paid this month, outstanding, new leads, recent activity.
-- **Leads**: applications (with review status) and enquiries (open/handled). "Make customer" turns an application into a customer.
+- **Leads**: project requests (with review status) and enquiries (open/handled). "Make customer" turns a request into a customer.
 - **Customers**: list, create, view (billed/owed, invoices, links) and edit.
 - **Invoices**: create with line items, edit, mark sent/paid/void, and print or save as PDF. Numbers are `CVT-00001` onwards.
 - **Payment links**: a shareable `https://<site>/pay/<code>` page showing the amount and how to pay (the instructions you write, e.g. EcoCash or bank details), with a WhatsApp share button. Marking a link paid also marks its invoice paid.
