@@ -6,7 +6,7 @@ import { fail, validate } from "../lib/validate";
 
 /** Endpoints the public website calls (it proxies /api/* here). */
 export const publicRoutes = new Hono()
-  /** Stores a $100-offer application from the claim form. */
+  /** Stores a project request from the /start form. */
   .post("/claim", validate("json", claimSchema), async (c) => {
     const d = c.req.valid("json");
     try {
@@ -20,19 +20,19 @@ export const publicRoutes = new Hono()
           description: d.what,
           yearsRunning: d.years,
           staffCount: d.staff,
+          projectType: d.type,
           idea: d.idea,
           goal: d.goal,
           hasBrand: d.brand,
-          depositReady: d.deposit,
+          budget: d.budget,
           startWhen: d.start,
-          paymentMethod: d.pay,
         },
         select: { id: true },
       });
       return c.json({ ok: true as const, id: claim.id }, 201);
     } catch (error) {
       console.error("Failed to save claim", error);
-      return c.json(fail("We couldn't save your application. Please try again."), 500);
+      return c.json(fail("We couldn't send your request. Please try again."), 500);
     }
   })
   /** Stores a quick enquiry from the services-page contact drawer. */
