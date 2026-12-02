@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { motion } from "framer-motion";
 import { Phone } from "@/components/devices/Phone";
+import { Browser } from "@/components/devices/Browser";
 import type { Project } from "@/content/site";
 import { c } from "@/lib/tokens";
 
@@ -10,6 +11,16 @@ const MLink = motion.create(Link);
 
 /** The picture half of a card: phones when we have screenshots, a branded panel when we don't. */
 function Visual({ p, featured }: { p: Project; featured: boolean }) {
+  if (p.shots.length) {
+    const site = p.shots[0], system = p.shots.find((x) => x.part !== site.part) ?? p.shots[1];
+    const dark = p.bg.toLowerCase() < "#888888";
+    return featured ? (<>
+      <Browser shot={site} dark={dark} className="absolute top-10 left-[7%] w-[86%] sm:top-8 sm:left-[5%] sm:w-[62%]" sizes="(max-width: 640px) 90vw, 560px" />
+      <Browser shot={system} dark={dark} className="absolute top-[110px] right-[5%] hidden w-[50%] sm:block" sizes="480px" />
+    </>) : (
+      <Browser shot={site} dark={dark} sizes="(max-width: 768px) 90vw, 400px" style={{ position: "absolute", left: "7%", top: 40, width: "86%" }} />
+    );
+  }
   if (!p.screens.length || !p.crop || !p.hero) {
     return (
       <div style={{ position: "absolute", inset: 0, backgroundImage: `url(/brand/icon-pattern.svg), linear-gradient(to top, ${p.bg}, #0A7BFF 160%)`, backgroundSize: "130px auto, 100% 100%" }}>
@@ -47,7 +58,7 @@ export function ProjectCard({ p, featured = false }: { p: Project; featured?: bo
             <span style={{ font: "700 19px/1 var(--font-sora), sans-serif" }}>{p.name}</span>
             <span style={{ padding: "5px 9px", background: p.kind === "client" ? c.tint : "#F3F5F8", color: p.kind === "client" ? c.blue : c.ink, borderRadius: 999, font: "500 9.5px/1 var(--font-mono), monospace", letterSpacing: ".1em", textTransform: "uppercase" }}>{p.tag}</span>
           </span>
-          <span style={{ font: "400 14px/1.45 var(--font-sora), sans-serif", color: c.steel }}>{p.screens.length ? p.line : p.summary}</span>
+          <span style={{ font: "400 14px/1.45 var(--font-sora), sans-serif", color: c.steel }}>{p.line}</span>
         </div>
         <motion.span variants={{ rest: { background: "#FFFFFF", color: c.ink, x: 0 }, hover: { background: c.blue, color: "#FFFFFF", x: 3 } }} style={{ flex: "none", width: 38, height: 38, borderRadius: "50%", border: "1.5px solid #DADDE2", display: "grid", placeItems: "center" }}>→</motion.span>
       </div>

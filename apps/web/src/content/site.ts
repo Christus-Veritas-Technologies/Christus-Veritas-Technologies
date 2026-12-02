@@ -1,4 +1,5 @@
 import type { Crop } from "@/lib/crop";
+import type { Shot } from "@/components/devices/Browser";
 
 /*
  * All site copy lives here. Voice: plain, direct, specific. Every claim answers one of three
@@ -41,7 +42,8 @@ export const goals: Record<Goal, { label: string; title: string; body: string }>
 
 export type Device = "iphone" | "galaxy";
 type Screen = { src: string; caption: string };
-type Row = { title: string; body: string; points: string[]; screen: number };
+/** A walkthrough step, illustrated by a phone screen (`screen`) or a desktop shot (`shot`). */
+type Row = { title: string; body: string; points: string[]; screen?: number; shot?: number };
 
 export type Project = {
   slug: string;
@@ -64,12 +66,103 @@ export type Project = {
   bg: string;
   hero?: Device;
   crop?: Crop;
+  /** Phone screenshots (products). */
   screens: Screen[];
+  /** Desktop screenshots (client websites and systems), in browser frames. */
+  shots: Shot[];
 };
 
 const s = (dir: string, files: [string, string][]): Screen[] => files.map(([f, caption]) => ({ src: `/portfolio/${dir}/${f}`, caption }));
+const d = (dir: string, part: string, size: [number, number], files: [string, string][]): Shot[] =>
+  files.map(([f, caption]) => ({ src: `/work/${dir}/${f}.webp`, caption, part, w: size[0], h: size[1] }));
+
+const fcSite = d("forest-creek", "Guest website", [1600, 1000], [
+  ["site-home", "Home page: the lodge, the Vumba and a booking button that never leaves the screen"],
+  ["site-booking", "Booking calendar with what's free and the price of every night"],
+  ["site-concierge", "The Forest Creek Guide, an AI concierge that answers guests in seconds"],
+  ["site-rooms", "Rooms with photos, beds and nightly rates"],
+  ["site-property", "Property page with photos, prices and what's included"],
+  ["site-experiences", "Experiences guests can add to their stay"],
+]);
+const fcAdmin = d("forest-creek", "Admin system", [1600, 1000], [
+  ["admin-today", "Front desk: today's check-ins, check-outs and how the lodge is performing"],
+  ["admin-bookings", "Every booking with its payment status"],
+  ["admin-booking", "One booking: the stay, the guest, payments and the invoice"],
+  ["admin-availability", "Availability across every room, night by night"],
+  ["admin-reports", "Reports: money received, occupancy and rates"],
+  ["admin-chats", "Guest chats from the website and WhatsApp in one inbox"],
+]);
+const wdSite = d("wd-logistics", "Company website", [1389, 868], [
+  ["site-home", "Home page with a same-day quote form above the fold"],
+  ["site-services", "Services: full loads, part loads, bulk and abnormal loads"],
+  ["site-about", "About page: the trucks, the team and the promise"],
+]);
+const wdSystem = d("wd-logistics", "Management system", [1389, 868], [
+  ["system-dashboard", "Dashboard: active trucks, trips, revenue and overdue invoices"],
+  ["system-fleet", "Fleet: every truck with its trips, revenue, costs and profit"],
+  ["system-trips", "Trips by status, with mileage and revenue"],
+  ["system-invoices", "Invoices: paid, part-paid and outstanding"],
+  ["system-reports", "Reports: top customers and expenses by category"],
+  ["system-drivers", "Drivers: who's active and who's doing the most trips"],
+  ["system-inventory", "Inventory: spare parts, stock value and low-stock alerts"],
+]);
 
 export const projects: Project[] = [
+  {
+    slug: "forest-creek",
+    name: "Forest Creek",
+    kind: "client",
+    tag: "Website + booking system",
+    line: "Guests find the lodge, pick their nights and book online.",
+    summary: "Forest Creek is an eco-retreat in the Vumba highlands outside Mutare. We built the guest website, with live availability and an AI concierge, and the admin system the team uses to run bookings, payments and guest chats.",
+    meta: [["Client", "Forest Creek Lodge"], ["Built", "Website + admin system"], ["Includes", "AI guest concierge"], ["Where", "Vumba, Zimbabwe"]],
+    problem: "Travellers decide fast. If they can't see the rooms, check their dates and book in one sitting, they book somewhere else. Behind the scenes, the team needs to know who's arriving, who has paid and which rooms are free, without phoning around or flipping through a diary.",
+    solution: "A website that shows the lodge the way it deserves, with a booking calendar that shows live prices and an AI guide that answers guests at any hour. Behind it, an admin system with the front desk, bookings, payments, availability, reports and every guest conversation in one place.",
+    outcomes: [
+      { goal: "money", title: "Bookings at any hour", body: "Guests pick their dates, see the full price and book in one sitting, including the ones planning their trip at midnight." },
+      { goal: "time", title: "Questions answered for you", body: "The AI guide handles the questions guests always ask, like directions, rooms and what's nearby, so the team isn't repeating themselves all day." },
+      { goal: "cost", title: "Every deposit accounted for", body: "Each booking shows whether it's unpaid, deposit paid or paid in full, so money doesn't slip through the cracks." },
+    ],
+    rows: [
+      { title: "A first impression that sells the stay.", body: "Big photography, the Vumba setting and a 'Book your stay' button that follows the guest down the page.", points: ["Room rates shown up front", "Stay over or come for the day", "Ask the Guide from any page"], shot: 0 },
+      { title: "Pick the nights, see the price.", body: "A calendar that shows what's free and what each night costs, then adds up the stay before the guest commits.", points: ["Live availability", "Price for every night", "Deposit terms shown before paying"], shot: 1 },
+      { title: "A guide that never sleeps.", body: "The Forest Creek Guide answers guests in seconds: what's free, what it costs, what's nearby and how to get there.", points: ["Answers at any hour", "Knows the rooms and prices", "The team can step in any time"], shot: 2 },
+      { title: "The front desk on one screen.", body: "Who's checking in, who's leaving, who's in the house, and how the lodge is doing this month.", points: ["Check-ins and check-outs", "Occupancy and nightly rates", "Revenue for the period"], shot: 6 },
+      { title: "Every booking, every payment.", body: "Filter by booked, deposit paid, paid in full or needs attention, and open any booking for the full story.", points: ["Payment status on every booking", "Export to CSV", "Group bookings"], shot: 7 },
+      { title: "Every guest conversation in one inbox.", body: "Messages from the website and WhatsApp land in one place, with the guide's answers next to the team's replies.", points: ["Website and WhatsApp chats", "See what the guide already said", "Reply from one screen"], shot: 11 },
+    ],
+    forYou: "Lodges, guest houses, clinics, salons, schools: if people book time or space with you, we can build the site that fills your diary and the system that keeps it straight.",
+    bg: "#0F2A22",
+    screens: [],
+    shots: [...fcSite, ...fcAdmin],
+  },
+  {
+    slug: "wd-logistics",
+    name: "WD Logistics",
+    kind: "client",
+    tag: "Website + fleet system",
+    line: "A website that wins loads, and a system that runs the fleet.",
+    summary: "WD Logistics is a road freight company based in Mutare. We built the website where customers ask for quotes, and the management system the office uses to run trucks, trips, drivers, invoices and spare parts.",
+    meta: [["Client", "WD Logistics"], ["Built", "Website + management system"], ["Covers", "Fleet, trips, invoices, stock"], ["Platform", "Web"]],
+    problem: "A haulage business lives on two things: winning the next load, and knowing whether each truck is actually making money. When quotes come in by phone and the numbers behind every truck, trip and invoice live in different places, both get harder.",
+    solution: "Two pieces that work together. A website that shows what WD hauls and takes quote requests from the home page. And a management system that tracks every truck, trip, driver, invoice and spare part, with profit and loss worked out per truck.",
+    outcomes: [
+      { goal: "money", title: "Quote requests, any time", body: "Customers ask for a quote from the home page or on WhatsApp, without hunting for a number or waiting for office hours." },
+      { goal: "cost", title: "Profit and loss per truck", body: "Revenue and expenses sit against each vehicle, so it's clear which trucks are earning and which are costing." },
+      { goal: "time", title: "Who owes what, at a glance", body: "Paid, part-paid and overdue invoices are on screen, so nobody digs through files to find out who still owes money." },
+    ],
+    rows: [
+      { title: "Quotes from the first screen.", body: "The home page leads with the trucks and a quote form, so a customer can ask for a price without picking up the phone.", points: ["Quote form on the home page", "Full load, part load and bulk", "WhatsApp for quick questions"], shot: 0 },
+      { title: "The whole business on one screen.", body: "Trucks on the road, trips this month, revenue and overdue invoices, with revenue charted against expenses.", points: ["Active trucks and trips", "Revenue against expenses", "Overdue invoices flagged"], shot: 3 },
+      { title: "Every truck earns its place.", body: "Mileage, driver, trips, revenue and costs for each vehicle side by side, with profit or loss worked out for you.", points: ["Driver assigned to each truck", "Revenue and costs per vehicle", "Export to PDF"], shot: 4 },
+      { title: "Know who owes you.", body: "Every invoice with what's been paid and what's still outstanding, plus customer and supplier payments.", points: ["Paid, part-paid and sent", "Outstanding totals", "Customer and supplier payments"], shot: 6 },
+      { title: "Reports without a spreadsheet.", body: "Top customers by value and spending by category, ready when you need them.", points: ["Top customers", "Expenses by category", "Financial and fleet reports"], shot: 7 },
+    ],
+    forYou: "If your business moves goods, people or equipment, we can build the website that brings the work in and the system that shows you what each job is really worth.",
+    bg: "#EEF6EA",
+    screens: [],
+    shots: [...wdSite, ...wdSystem],
+  },
   {
     slug: "smm-pos",
     name: "SMM POS",
@@ -94,47 +187,8 @@ export const projects: Project[] = [
     bg: "#E8EEFF",
     hero: "galaxy",
     crop: { x: 283, y: 118, w: 514 },
+    shots: [],
     screens: s("pos", [["01-point-of-sale.png", "Point of sale, offline ready"], ["02-current-sale.png", "Checkout with every payment method"], ["03-sales-history.png", "Sales history and daily revenue"]]),
-  },
-  {
-    slug: "wd-logistics",
-    name: "WD Logistics",
-    kind: "client",
-    tag: "Fleet management",
-    line: "Every truck, trip and driver in one system.",
-    summary: "A truck management system for WD Logistics. The office sees the whole fleet, every trip and every driver in one place.",
-    meta: [["Client", "WD Logistics"], ["Type", "Fleet management"], ["Built for", "Trucks, trips and drivers"]],
-    problem: "When a business runs on trucks, the questions never stop. Where is that truck? Is the trip done? Who was driving? Getting an answer shouldn't mean phoning around.",
-    solution: "One system that keeps trucks, trips and drivers together, so the answer is on screen instead of in someone's head or a WhatsApp chat.",
-    outcomes: [
-      { goal: "time", title: "Answers in seconds", body: "Anyone in the office can look up a truck, a trip or a driver without stopping someone else to ask." },
-      { goal: "money", title: "Bill for every trip", body: "When every trip is logged, none slip through without an invoice." },
-      { goal: "cost", title: "See what each truck costs", body: "Trips and drivers on record make it easier to spot the routes and vehicles that are eating into profit." },
-    ],
-    rows: [],
-    forYou: "If your business moves goods, people or equipment, we can build you one place to see it all, shaped around how your team already works.",
-    bg: "#0A1B4D",
-    screens: [],
-  },
-  {
-    slug: "forest-creek",
-    name: "Forest Creek",
-    kind: "client",
-    tag: "Website and bookings",
-    line: "Guests find the lodge and book online.",
-    summary: "A website and booking system for Forest Creek. Guests can see the lodge, check what's free and book without waiting for an email back.",
-    meta: [["Client", "Forest Creek"], ["Type", "Website and booking system"], ["Built for", "Lodge guests"]],
-    problem: "Travellers decide fast. If they can't see a lodge properly and book it in one sitting, they book somewhere else.",
-    solution: "A website that shows the lodge the way it deserves to be seen, with a booking system behind it, so interest turns into confirmed stays.",
-    outcomes: [
-      { goal: "money", title: "Bookings at any hour", body: "The site takes bookings around the clock, including from the guest planning their trip at midnight." },
-      { goal: "time", title: "Fewer back-and-forth emails", body: "Guests see what's available and book it themselves, instead of waiting for someone to reply." },
-      { goal: "cost", title: "Keep more of every booking", body: "Bookings that come straight through your own site don't pay a cut to a third-party booking platform." },
-    ],
-    rows: [],
-    forYou: "Lodges, guest houses, clinics, salons, schools: if people book time or space with you, a booking site can fill your diary without the phone calls.",
-    bg: "#0B3B2E",
-    screens: [],
   },
   {
     slug: "visualform",
@@ -160,6 +214,7 @@ export const projects: Project[] = [
     bg: "#E6F7FF",
     hero: "iphone",
     crop: { x: 286, y: 112, w: 508 },
+    shots: [],
     screens: s("visualform", [["visualform-1-landing.png", "One sentence in"], ["visualform-2-studio-chat.png", "Studio chat with four layouts"], ["visualform-3-my-brand.png", "Brand kit applied to every design"]]),
   },
   {
@@ -186,6 +241,7 @@ export const projects: Project[] = [
     bg: "#141414",
     hero: "iphone",
     crop: { x: 284, y: 114, w: 512 },
+    shots: [],
     screens: s("designvantage", [["designvantage-01-home.png", "Projects in progress"], ["designvantage-02-editor.png", "Slide editor"], ["designvantage-03-exports.png", "Export history and quota"]]),
   },
   {
@@ -212,6 +268,7 @@ export const projects: Project[] = [
     bg: "#15181C",
     hero: "galaxy",
     crop: { x: 279, y: 110, w: 522 },
+    shots: [],
     screens: s("iron-sets", [["iron-sets-01-home.png", "Home with streak and consistency"], ["iron-sets-02-active-set.png", "Active set with suggested weight"], ["iron-sets-03-progression.png", "Progression and personal records"]]),
   },
   {
@@ -238,6 +295,7 @@ export const projects: Project[] = [
     bg: "#F1E9FF",
     hero: "galaxy",
     crop: { x: 301, y: 143, w: 478 },
+    shots: [],
     screens: s("staticwave", [["01-home.png", "Home with picks and recents"], ["02-player.png", "Now playing"], ["03-station-details.png", "Station details"]]),
   },
 ];
@@ -254,7 +312,7 @@ export const services = [
     headline: "Put your business on every customer's phone.",
     body: "Apps that let customers order, book and pay without calling you first. When you're one tap away, your regulars come back more often.",
     points: ["Designed around your brand", "Android first, iPhone when you need it", "Works on slow connections", "Notifications for offers and reminders"],
-    proof: "SMM POS · Iron Sets · staticwave", phones: ["iron-sets", "staticwave"],
+    proof: "SMM POS · Iron Sets · staticwave", phones: ["iron-sets", "staticwave"], shot: undefined,
   },
   {
     n: "02", slug: "websites", name: "Websites & web apps",
@@ -262,7 +320,7 @@ export const services = [
     headline: "Win the customer who Googles you first.",
     body: "Most people check you out online before they call. A fast, professional website turns that search into an enquiry, a booking or a sale.",
     points: ["Business and company websites", "Online booking and payments", "Web apps and client portals", "Fast on mobile data"],
-    proof: "Forest Creek · website and bookings", phones: [],
+    proof: "Forest Creek · website and bookings", phones: [], shot: fcSite[0],
   },
   {
     n: "03", slug: "pos", name: "POS systems",
@@ -270,7 +328,7 @@ export const services = [
     headline: "Know where every dollar went.",
     body: "A till that keeps selling offline, takes cash and mobile money, and counts stock as you sell. Cash-up takes minutes, and missing stock shows up the same day.",
     points: ["Works offline, syncs later", "Cash, EcoCash and OneMoney", "Stock counts and low-stock flags", "Daily sales and receipts"],
-    proof: "SMM POS", phones: ["smm-pos", "smm-pos"],
+    proof: "SMM POS", phones: ["smm-pos", "smm-pos"], shot: undefined,
   },
   {
     n: "04", slug: "custom", name: "Custom software",
@@ -278,7 +336,7 @@ export const services = [
     headline: "Retire the notebook and the spreadsheet.",
     body: "Fleet, bookings, stock, staff, reports. If your team does it by hand every day, we can build a system that does most of the work for them.",
     points: ["Fleet and trip management", "Bookings and scheduling", "Dashboards and reports", "Built around how you already work"],
-    proof: "WD Logistics · fleet management", phones: [],
+    proof: "WD Logistics · fleet management", phones: [], shot: wdSystem[0],
   },
 ] as const;
 
@@ -301,7 +359,7 @@ export const faqs = [
 /** Why-us cards on the services page. */
 export const promises = [
   { big: "1", title: "One price, agreed up front", body: "You get a fixed quote before we start. No surprise invoices halfway through." },
-  { big: "100%", title: "Real work, shown", body: "Every screenshot on this site is from software we designed and built." },
+  { big: "100%", title: "Real work, shown", body: "Every screenshot on this site is from software we designed and built, including the systems our clients run every day." },
   { big: "MUT", title: "A team you can meet", body: "We're in Mutare. Call us, message us, or come and see us." },
 ];
 

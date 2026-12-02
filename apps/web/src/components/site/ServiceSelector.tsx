@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { services, apps } from "@/content/site";
 import { NeonPanel, Dot, Eyebrow } from "@/components/brand/Neon";
 import { Phone } from "@/components/devices/Phone";
+import { Browser } from "@/components/devices/Browser";
 import { CVTMark } from "@/components/brand/CVTMark";
 import { Fit } from "@/components/ui/Motion";
 import { c, ease } from "@/lib/tokens";
@@ -52,7 +53,12 @@ export function ServiceSelector() {
             <div className="mx-auto w-full max-w-[380px] px-6 pb-8 xl:absolute xl:top-0 xl:right-0 xl:bottom-0 xl:p-0 xl:pt-24">
               <Fit width={380} height={500} className="mx-auto">
                 <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.1, ease }} style={{ position: "relative", width: 380, height: 500 }}>
-                  {ph.length ? (<>
+                  {s.shot ? (
+                    <div style={{ position: "absolute", right: 0, top: 110, width: 380, rotate: "2deg" }}>
+                      <Browser shot={s.shot} sizes="380px" />
+                      <span style={{ display: "block", marginTop: 12, font: "500 12px/1.4 var(--font-sora), sans-serif", color: "rgba(255,255,255,.85)" }}>{s.shot.caption}</span>
+                    </div>
+                  ) : ph.length ? (<>
                     <Phone device="galaxy" src={ph[0].src} crop={ph[0].a.crop} width={160} style={{ position: "absolute", right: 176, top: 72, rotate: "-6deg" }} />
                     <Phone device="iphone" src={ph[1].src} crop={ph[1].a.crop} width={176} style={{ position: "absolute", right: 52, top: 40, rotate: "5deg" }} />
                   </>) : (
