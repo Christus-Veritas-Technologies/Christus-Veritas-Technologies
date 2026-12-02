@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CVTMark } from "@/components/brand/CVTMark";
 import { Phone } from "@/components/devices/Phone";
-import { apps, offer, services } from "@/content/site";
+import { apps, services } from "@/content/site";
 import { c, ease } from "@/lib/tokens";
 
 const links: { href: Route; label: string; menu?: boolean }[] = [{ href: "/", label: "Home" }, { href: "/work", label: "Work" }, { href: "/services", label: "Services", menu: true }, { href: "/about", label: "About" }];
@@ -58,7 +58,7 @@ export function Nav() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <motion.span whileHover={{ boxShadow: "0 0 18px rgba(28,203,255,.55)", y: -1 }} whileTap={{ scale: 0.96 }} style={{ borderRadius: 999 }}>
-            <Link href="/claim" className="px-4 py-3 md:px-5" style={claimStyle}>Claim a $100 spot</Link>
+            <Link href="/start" className="px-4 py-3 md:px-5" style={claimStyle}>Start a project</Link>
           </motion.span>
           {/* Mobile menu toggle */}
           <motion.button className="grid place-items-center md:hidden" whileTap={{ scale: 0.9 }} onClick={() => setMobile((m) => !m)} aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile}
@@ -95,7 +95,7 @@ export function Nav() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
                 {recent.map((a, i) => (
                   <motion.div key={a.slug} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05, duration: 0.3, ease }} whileHover={{ y: -3, boxShadow: "0 0 0 2px #1CCBFF, 0 18px 36px -18px rgba(10,123,255,.5)" }} style={{ position: "relative", height: 220, borderRadius: 18, overflow: "hidden", background: a.bg }}>
-                    <Link href={`/work?app=${a.slug}`} onClick={() => setOpen(false)} style={{ position: "absolute", inset: 0 }}>
+                    <Link href={`/work/${a.slug}`} onClick={() => setOpen(false)} style={{ position: "absolute", inset: 0 }}>
                       <Phone device="iphone" src={a.screens[0].src} crop={a.crop} width={104} style={{ position: "absolute", left: "50%", top: 24, marginLeft: -52 }} />
                       <span style={{ position: "absolute", left: 12, bottom: 12, padding: "7px 11px", background: "rgba(255,255,255,.92)", borderRadius: 999, font: "600 12px/1 var(--font-sora), sans-serif", color: c.ink }}>{a.name}</span>
                     </Link>
@@ -103,7 +103,7 @@ export function Nav() {
                 ))}
               </div>
             </div>
-            <Link href="/claim" onClick={() => setOpen(false)} style={{ display: "flex", justifyContent: "space-between", padding: "18px 40px", background: c.deep, color: "#FFF", borderTop: "2px solid #1CCBFF", font: "600 14px/1 var(--font-sora), sans-serif" }}><span>The $100 app offer · first 5 businesses · up to 15 screens, live in 10 days</span><span>→</span></Link>
+            <Link href="/start" onClick={() => setOpen(false)} style={{ display: "flex", justifyContent: "space-between", padding: "18px 40px", background: c.deep, color: "#FFF", borderTop: "2px solid #1CCBFF", font: "600 14px/1 var(--font-sora), sans-serif" }}><span>Have a project in mind? Free first call, fixed quote, you approve the design before we build.</span><span>→</span></Link>
           </motion.div>
         )}
       </AnimatePresence>
@@ -130,9 +130,9 @@ export function Nav() {
                 ))}
               </motion.div>
             </motion.nav>
-            <Link href="/claim" style={{ display: "flex", flexDirection: "column", gap: 6, margin: 12, padding: "18px 20px", borderRadius: 20, background: c.deep, color: "#FFF", boxShadow: "inset 0 0 0 2px #1CCBFF" }}>
-              <span style={{ font: "800 20px/1.1 var(--font-sora), sans-serif" }}>Claim a $100 app →</span>
-              <span style={{ font: "500 12.5px/1.4 var(--font-sora), sans-serif", opacity: 0.85 }}>{offer.spotsLeft} of {offer.spots} spots left · live in 10 days</span>
+            <Link href="/start" style={{ display: "flex", flexDirection: "column", gap: 6, margin: 12, padding: "18px 20px", borderRadius: 20, background: c.deep, color: "#FFF", boxShadow: "inset 0 0 0 2px #1CCBFF" }}>
+              <span style={{ font: "800 20px/1.1 var(--font-sora), sans-serif" }}>Start a project →</span>
+              <span style={{ font: "500 12.5px/1.4 var(--font-sora), sans-serif", opacity: 0.85 }}>Free first call · fixed quote · no surprises</span>
             </Link>
           </motion.div>
         )}

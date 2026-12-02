@@ -1,0 +1,5 @@
+{
+  "extends": "@Christus-Veritas-Technologies/config/tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "types": [] },
+  "include": ["src"]
+}
