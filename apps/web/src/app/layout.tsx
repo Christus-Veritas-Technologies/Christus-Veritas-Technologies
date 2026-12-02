@@ -25,9 +25,9 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "Christus Veritas Technologies · Premium apps at African prices",
+  title: "Christus Veritas Technologies · Software that pays for itself",
   description:
-    "Apps, websites and POS systems that make your business look as big as it is. Built in Mutare, priced for Africa.",
+    "A software development agency in Mutare, Zimbabwe. We build apps, websites, POS systems and custom software that win customers, save time and stop money going missing.",
   metadataBase: new URL("https://christusveritastech.co.zw"),
   openGraph: { images: ["/brand/cvt-mark-1024.png"] },
 };

@@ -8,7 +8,7 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Where a $100-offer application is in review.
+/// Where a project request is in review.
 enum ClaimStatus {
   NEW
   REVIEWING
@@ -16,7 +16,7 @@ enum ClaimStatus {
   DECLINED
 }
 
-/// An application for the $100 app offer, submitted from /claim.
+/// A project request from the site's /start form. (The table name predates the move away from the $100 offer.)
 model Claim {
   id        String      @id @default(cuid())
   createdAt DateTime    @default(now())
@@ -35,14 +35,18 @@ model Claim {
   yearsRunning String?
   staffCount   String?
 
-  // Step 3: the app
-  idea     String?
-  goal     String?
-  hasBrand String?
+  // Step 3: the project
+  projectType String?
+  idea        String?
+  goal        String?
+  hasBrand    String?
 
-  // Step 4: deposit and timing
+  // Step 4: budget and timing
+  budget    String?
+  startWhen String?
+
+  // Only on requests made under the old $100 offer.
   depositReady  String?
-  startWhen     String?
   paymentMethod String?
 
   /// Set once an admin turns this application into a customer.

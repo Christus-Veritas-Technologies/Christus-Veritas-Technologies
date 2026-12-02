@@ -23,13 +23,14 @@ function Applications({ q }: { q: string }) {
           columns={[
             { header: "Name", cell: (r) => r.name },
             { header: "Business", cell: (r) => r.business ?? "—" },
-            { header: "Phone", cell: (r) => r.phone, hideBelow: "lg" },
-            { header: "Start", cell: (r) => r.startWhen ?? "—", hideBelow: "xl" },
+            { header: "Phone", cell: (r) => r.phone, hideBelow: "xl" },
+            { header: "Wants", cell: (r) => r.projectType ?? "—", hideBelow: "lg" },
+            { header: "Budget", cell: (r) => r.budget ?? "—", hideBelow: "xl" },
             { header: "Received", cell: (r) => date(r.createdAt) },
             { header: "Status", cell: (r) => <StatusBadge status={r.status} />, align: "right" },
           ]}
-          mobile={(r) => ({ title: r.name, sub: `${r.business ?? r.phone} · ${ago(r.createdAt)}`, badge: <StatusBadge status={r.status} /> })}
-          empty={<Empty title={q || status ? "No matching applications" : "No applications yet"} body="Applications from the $100 offer page appear here." />} />
+          mobile={(r) => ({ title: r.name, sub: `${r.projectType ?? r.business ?? r.phone} · ${ago(r.createdAt)}`, badge: <StatusBadge status={r.status} /> })}
+          empty={<Empty title={q || status ? "No matching requests" : "No project requests yet"} body="Requests from the Start a project page appear here." />} />
       )}
     </>
   );
@@ -69,7 +70,7 @@ function Leads() {
     <Page>
       <PageHeader eyebrow="Leads" title="Who wants to" accent="work with us." />
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Tabs<Tab> id="leads" value={tab as Tab} onChange={(t) => setTab(t)} tabs={[{ key: "applications", label: "Applications", count: stats.data?.counts.newClaims || undefined }, { key: "enquiries", label: "Enquiries", count: stats.data?.counts.openEnquiries || undefined }]} />
+        <Tabs<Tab> id="leads" value={tab as Tab} onChange={(t) => setTab(t)} tabs={[{ key: "applications", label: "Project requests", count: stats.data?.counts.newClaims || undefined }, { key: "enquiries", label: "Enquiries", count: stats.data?.counts.openEnquiries || undefined }]} />
         <SearchBox value={text} onChange={setText} placeholder="Search name, phone, business" />
       </div>
       <Card pad={false} key={tab}>{tab === "enquiries" ? <Enquiries q={q} /> : <Applications q={q} />}</Card>

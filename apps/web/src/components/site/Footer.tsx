@@ -2,11 +2,11 @@ import type { Route } from "next";
 import { CVTMark } from "@/components/brand/CVTMark";
 import { NudgeLink } from "@/components/ui/Motion";
 import { Reveal } from "@/components/ui/Reveal";
-import { company } from "@/content/site";
+import { company, whatsappHref } from "@/content/site";
 
 const mono: React.CSSProperties = { font: "500 10.5px/1 var(--font-mono), monospace", letterSpacing: ".12em", color: "#8C8C8C", textTransform: "uppercase" };
 const col: React.CSSProperties = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, font: "400 14px/1.4 var(--font-sora), sans-serif" };
-const siteLinks: { href: Route; label: string }[] = [{ href: "/", label: "Home" }, { href: "/work", label: "Work" }, { href: "/services", label: "Services" }, { href: "/about", label: "About" }, { href: "/claim", label: "Claim a $100 app" }];
+const siteLinks: { href: Route; label: string }[] = [{ href: "/", label: "Home" }, { href: "/work", label: "Work" }, { href: "/services", label: "Services" }, { href: "/about", label: "About" }, { href: "/start", label: "Start a project" }];
 
 export function Footer() {
   return (
@@ -28,7 +28,7 @@ export function Footer() {
             <span style={{ ...mono, marginBottom: 6 }}>Contact</span>
             <span>{company.location}</span>
             <span>{company.website}</span>
-            <a href={company.whatsapp ? `https://wa.me/${company.whatsapp}` : "#"} style={{ color: "#1CCBFF" }}>Chat on WhatsApp →</a>
+            <a href={whatsappHref} style={{ color: "#1CCBFF" }}>Chat on WhatsApp →</a>
           </Reveal>
         </div>
         <div style={{ ...mono, display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", paddingTop: 24, borderTop: "1px solid #232727" }}><span>© {new Date().getFullYear()} Christus Veritas Technologies</span><span>{company.meaning}</span></div>

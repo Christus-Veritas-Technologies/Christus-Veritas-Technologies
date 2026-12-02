@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionStyle } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionStyle } from "framer-motion";
 import { ease } from "../tokens";
 
 type SectionProps = {
@@ -14,20 +14,20 @@ type SectionProps = {
 
 /**
  * Scroll-linked section. Rises and fades in as it enters the viewport and eases back
- * out as it leaves the top, in both scroll directions. Static when reduced motion is on.
+ * out as it leaves the top, in both scroll directions. With reduced motion on, a CSS rule in
+ * styles.css pins it in place; branching here instead would make server and client markup differ.
  */
 export function Section({ children, as = "section", id, className, style }: SectionProps) {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
   const { scrollYProgress: enter } = useScroll({ target: ref, offset: ["start end", "start 0.7"] });
   const { scrollYProgress: leave } = useScroll({ target: ref, offset: ["end 0.3", "end start"] });
   const opacity = useTransform([enter, leave], ([a, b]: number[]) => Math.min(a, 1 - b * 0.85));
   const y = useTransform([enter, leave], ([a, b]: number[]) => (1 - a) * 64 - b * 48);
   const scale = useTransform([enter, leave], ([a, b]: number[]) => 0.965 + 0.035 * Math.min(a, 1 - b));
-  const motionStyle: MotionStyle = reduce ? style ?? {} : { ...style, opacity, y, scale };
+  const motionStyle: MotionStyle = { ...style, opacity, y, scale };
   const Tag = as === "div" ? motion.div : motion.section;
   return (
-    <Tag ref={ref as never} id={id} className={className} style={motionStyle}>
+    <Tag ref={ref as never} id={id} className={className} style={motionStyle} data-motion-section="">
       {children}
     </Tag>
   );

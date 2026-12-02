@@ -6,7 +6,7 @@ import { FinalCTA } from "@/components/site/Sections";
 import { values } from "@/content/site";
 import { c } from "@/lib/tokens";
 
-export const metadata = { title: "About · CVT" };
+export const metadata = { title: "About · CVT", description: "Christus Veritas Technologies is a software studio in Mutare, Zimbabwe, building apps, websites and business systems." };
 const word: React.CSSProperties = { font: "800 clamp(24px, 6.4vw, 64px)/1 var(--font-montserrat), sans-serif", letterSpacing: ".01em" };
 const mean: React.CSSProperties = { font: "500 clamp(10px, 1.4vw, 12px)/1 var(--font-mono), monospace", letterSpacing: ".16em", color: c.blue };
 
@@ -19,7 +19,7 @@ export default function About() {
         <span style={{ ...word, textAlign: "right" }}>CHRISTUS</span><span style={{ ...word, textAlign: "left" }}>VERITAS</span>
         <span style={{ ...mean, textAlign: "right" }}>CHRIST</span><span style={{ ...mean, textAlign: "left" }}>IS TRUTH</span>
       </Reveal>
-      <Reveal delay={0.12}><p style={{ position: "relative", margin: 0, maxWidth: 640, font: "400 clamp(16px, 1.8vw, 19px)/1.6 var(--font-sora), sans-serif", color: c.steel }}>Our name is Latin for "Christ is Truth". Faith is our foundation. The work is modern software, built in Mutare for African businesses.</p></Reveal>
+      <Reveal delay={0.12}><p style={{ position: "relative", margin: 0, maxWidth: 640, font: "400 clamp(16px, 1.8vw, 19px)/1.6 var(--font-sora), sans-serif", color: c.steel }}>Our name is Latin for "Christ is Truth". It's why we're straight with clients about price, time and what software can and can't do for them. The work itself is modern software, built in Mutare.</p></Reveal>
     </Section>
     <Section className="container grid grid-cols-1 pb-20 md:grid-cols-3 md:pb-28" style={{ borderTop: `1px solid ${c.mist}` }}>
       {values.map((v, i) => (
@@ -31,10 +31,10 @@ export default function About() {
       ))}
     </Section>
     <Section style={{ background: c.darkBg, color: c.darkTitle }}><div className="container py-16 md:py-26" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 48, alignItems: "center" }}>
-      <Reveal style={{ display: "flex", flexDirection: "column", gap: 20 }}><Eyebrow color="#8C8C8C">Lean by design</Eyebrow><h2 style={{ margin: 0, font: "800 clamp(34px, 4.4vw, 54px)/1 var(--font-sora), sans-serif", letterSpacing: "-0.04em" }}>An agency, not a corporate firm.</h2><p style={{ margin: 0, maxWidth: 480, font: "400 16px/1.65 var(--font-sora), sans-serif", color: c.darkBody }}>A small, fast team means less overhead, quicker decisions and prices local businesses can afford, without cutting corners on design or code.</p></Reveal>
+      <Reveal style={{ display: "flex", flexDirection: "column", gap: 20 }}><Eyebrow color="#8C8C8C">Small team, direct line</Eyebrow><h2 style={{ margin: 0, font: "800 clamp(34px, 4.4vw, 54px)/1 var(--font-sora), sans-serif", letterSpacing: "-0.04em" }}>You talk to the people who build it.</h2><p style={{ margin: 0, maxWidth: 480, font: "400 16px/1.65 var(--font-sora), sans-serif", color: c.darkBody }}>No account managers and no layers of sign-off. Decisions get made quickly, nothing gets lost in translation, and you're not paying for a big office you'll never visit. That saving goes into the work.</p></Reveal>
       {/* TODO: replace with a real team photo, e.g. <Image src="/team.jpg" fill alt="The CVT team" /> */}
       <Reveal delay={0.12}><div className="h-[300px] md:h-[440px]" style={{ borderRadius: 28, background: "#1F1F1F", border: "1.5px dashed #3A3F3F", display: "grid", placeItems: "center", font: "500 11px/1 var(--font-mono), monospace", letterSpacing: ".12em", color: "#8C8C8C" }}>TEAM PHOTO</div></Reveal>
     </div></Section>
-    <FinalCTA title="Let's build" accent="something true." body="Tell us what you need. If it's the $100 offer, claim a spot before the 5 are gone." />
+    <FinalCTA title="Let's build" accent="something useful." body="Tell us what's slowing your business down. We'll tell you honestly whether software can fix it, and what that would take." />
   </>);
 }

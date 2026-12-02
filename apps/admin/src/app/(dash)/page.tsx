@@ -39,13 +39,13 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat tone="blue" label="Paid this month" value={money(data.paidThisMonth)} hint="Invoices and payment links" delay={0} />
           <Stat tone="ink" label="Outstanding" value={money(data.outstanding)} hint={plural(data.outstandingCount, "sent invoice")} href="/invoices?status=SENT" delay={0.05} />
-          <Stat label="New leads" value={data.counts.newClaims + data.counts.openEnquiries} hint={`${plural(data.counts.newClaims, "application")} · ${data.counts.openEnquiries} ${data.counts.openEnquiries === 1 ? "enquiry" : "enquiries"}`} href="/leads" delay={0.1} />
+          <Stat label="New leads" value={data.counts.newClaims + data.counts.openEnquiries} hint={`${plural(data.counts.newClaims, "project request")} · ${data.counts.openEnquiries} ${data.counts.openEnquiries === 1 ? "enquiry" : "enquiries"}`} href="/leads" delay={0.1} />
           <Stat label="Customers" value={data.counts.customers} hint={plural(data.counts.activeLinks, "active payment link")} href="/customers" delay={0.15} />
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card title="Latest applications" delay={0.2} action={<Button variant="secondary" size="sm" href="/leads">All leads</Button>}>
+          <Card title="Latest project requests" delay={0.2} action={<Button variant="secondary" size="sm" href="/leads">All leads</Button>}>
             {data.recentClaims.length ? <Feed items={data.recentClaims.map((l) => ({ key: l.id, href: `/leads/applications/${l.id}`, title: l.name, sub: `${l.business ?? "No business name"} · ${ago(l.createdAt)}`, right: <StatusBadge status={l.status} /> }))} />
-              : <Empty title="No applications yet" body="Claims from the $100 offer page land here." />}
+              : <Empty title="No project requests yet" body="Requests from the Start a project page land here." />}
           </Card>
           <Card title="Latest enquiries" delay={0.25} action={<Button variant="secondary" size="sm" href="/leads?tab=enquiries">All enquiries</Button>}>
             {data.recentEnquiries.length ? <Feed items={data.recentEnquiries.map((e) => ({ key: e.id, href: `/leads/enquiries/${e.id}`, title: e.name, sub: `${e.interest} · ${ago(e.createdAt)}`, right: <StatusBadge status={e.handledAt ? "HANDLED" : "OPEN"} /> }))} />
