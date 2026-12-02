@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@Christus-Veritas-Technologies/ui/components/sonner";
@@ -23,7 +24,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
       <QueryClientProvider client={client}>
-        {children}
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
         <Toaster richColors position="bottom-right" />
       </QueryClientProvider>
     </ThemeProvider>

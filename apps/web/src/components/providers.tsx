@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "@Christus-Veritas-Technologies/ui/components/sonner";
 
 import { ThemeProvider } from "./theme-provider";
@@ -8,7 +9,8 @@ import { ThemeProvider } from "./theme-provider";
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
-      {children}
+      {/* "user": respect the OS reduce-motion setting (transforms snap, fades stay). */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
       <Toaster richColors />
     </ThemeProvider>
   );
