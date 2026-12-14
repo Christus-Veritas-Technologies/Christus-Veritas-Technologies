@@ -5,14 +5,14 @@ import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@Christus-Veritas-Technologies/brand/components/Button";
 import { NeonPanel, Eyebrow } from "@Christus-Veritas-Technologies/brand/components/Neon";
 import { money, date } from "@Christus-Veritas-Technologies/brand/format";
 import { c } from "@Christus-Veritas-Technologies/brand/tokens";
 import type { paymentLinkStatuses } from "@Christus-Veritas-Technologies/validators/admin";
 
-import { Card, ConfirmButton, ErrorState, Facts, Loading, Page, PageHeader, StatusBadge } from "@/components/kit";
+import { Card, ConfirmButton, Empty, ErrorState, Facts, Loading, Page, PageHeader, StatusBadge } from "@/components/kit";
 import { api, call } from "@/lib/api";
 import { waLink } from "@/lib/whatsapp";
 
@@ -47,6 +47,11 @@ export default function PaymentLink() {
     onSuccess: (r) => { toast.success(r.status === "PAID" ? "Marked paid" : r.status === "CANCELLED" ? "Link cancelled" : "Link reopened"); ["link", "links", "stats", "invoice", "invoices", "customer"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); },
     onError: (e) => toast.error(e.message),
   });
+  const check = useMutation({
+    mutationFn: (paymentId: string) => call(api["payment-links"][":id"].payments[":paymentId"].check.$post({ param: { id, paymentId } })),
+    onSuccess: (r) => { toast.success(r.payment.status === "PAID" ? "Paid through EcoCash" : r.payment.status === "PENDING" ? "Still waiting for the payer" : "Not paid"); ["link", "links", "stats", "invoice", "invoices", "customer"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); },
+    onError: (e) => toast.error(e.message),
+  });
 
   const back = { href: "/payment-links" as const, label: "Payment links" };
   if (error) return <Page><PageHeader eyebrow="Payment link" title="Payment link" back={back} /><Card><ErrorState error={error} retry={refetch} /></Card></Page>;
@@ -73,6 +78,11 @@ export default function PaymentLink() {
               {wa && <Button variant="onBlue" dot href={wa}>Send on WhatsApp</Button>}
               <Button variant="ring" href={l.url}><ExternalLink size={15} /> Open pay page</Button>
             </div>
+            {l.status === "ACTIVE" && !expired && (
+              <span style={{ font: "500 13.5px/1.5 var(--font-sora), sans-serif", opacity: 0.9 }}>
+                {l.ecocash ? "Clients can pay this with EcoCash on the pay page. It's marked paid by itself once Paynow confirms." : l.currency === "USD" || l.currency === "ZWG" ? "EcoCash isn't switched on yet: the pay page shows your written instructions only." : `EcoCash isn't offered for ${l.currency} links: the pay page shows your written instructions only.`}
+              </span>
+            )}
           </motion.div>
         </NeonPanel>
         <Card title="Details" delay={0.1}>
@@ -86,6 +96,26 @@ export default function PaymentLink() {
           ]} />
         </Card>
       </div>
+      <Card title="EcoCash payments" pad={false} delay={0.15}>
+        {l.payments.length === 0 ? (
+          <Empty title="No EcoCash payments yet" body={l.ecocash ? "When a client pays with EcoCash on the pay page, it shows here." : "EcoCash shows on the pay page once Paynow is set up on the server."} />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {l.payments.map((p) => (
+              <div key={p.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 18px", padding: "16px 22px", borderBottom: `1px solid ${c.mist}` }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5, flex: "1 1 220px", minWidth: 0 }}>
+                  <span style={{ font: "600 14px/1.3 var(--font-sora), sans-serif" }}>{p.phone} · {money(p.amount, p.currency)}</span>
+                  <span style={{ font: "400 13px/1.4 var(--font-sora), sans-serif", color: c.steel, overflowWrap: "anywhere" }}>
+                    {[p.reference, p.paynowReference && `Paynow ${p.paynowReference}`, date(p.paidAt ?? p.createdAt), p.failureReason].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <StatusBadge status={p.status} />
+                {p.status !== "PAID" && <Button variant="secondary" size="sm" onClick={() => check.mutate(p.id)} disabled={check.isPending}><RefreshCw size={13} /> Check with Paynow</Button>}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </Page>
   );
 }

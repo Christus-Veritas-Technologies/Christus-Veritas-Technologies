@@ -168,6 +168,47 @@ model PaymentLink {
   invoiceId  String?
   invoice    Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
+  /// EcoCash payments started from the pay page through Paynow.
+  paynowPayments PaynowPayment[]
+
   @@index([status, createdAt])
   @@map("payment_links")
+}
+
+enum PaynowPaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+/// One EcoCash prompt sent through Paynow for a payment link. A link can have several
+/// (a cancelled prompt, then another try); the first confirmed one marks the link paid.
+model PaynowPayment {
+  id              String              @id @default(cuid())
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  /// Ours, sent to Paynow: CVT-XXXXXXXX
+  reference       String              @unique
+  amount          Int
+  currency        String
+  /// "ecocash" for now
+  method          String
+  /// The number the prompt went to, local form: 0771234567
+  phone           String
+  /// Where we ask Paynow how it's going. Stored at the start, never taken from a callback.
+  pollUrl         String
+  paynowReference String?
+  status          PaynowPaymentStatus @default(PENDING)
+  /// Why it failed or was cancelled, in plain words
+  failureReason   String?
+  lastPolledAt    DateTime?
+  paidAt          DateTime?
+
+  paymentLinkId String
+  paymentLink   PaymentLink @relation(fields: [paymentLinkId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([paymentLinkId])
+  @@map("paynow_payments")
 }

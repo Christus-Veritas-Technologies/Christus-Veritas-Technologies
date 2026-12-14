@@ -10,7 +10,9 @@
 #
 # Required: POSTGRES_PASSWORD (letters and numbers only, it goes into a URL), ADMIN_EMAIL, ADMIN_PASSWORD (8+ characters).
 # Optional: PUBLIC_SITE_URL (public site address used in payment links), AUTH_SECRET (signs admin sessions),
-#           POSTGRES_USER (default postgres), POSTGRES_DB (default cvt).
+#           POSTGRES_USER (default postgres), POSTGRES_DB (default cvt),
+#           PAYNOW_INTEGRATION_ID, PAYNOW_INTEGRATION_KEY, PAYNOW_AUTH_EMAIL (all three switch on EcoCash on pay pages),
+#           PAYNOW_CURRENCY (USD or ZWG, default USD).
 
 name: cvt
 
@@ -83,6 +85,11 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
       AUTH_SECRET: ${AUTH_SECRET:-}
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://christusveritastech.co.zw}
+      # EcoCash on /pay/<code> pages through Paynow. Paynow posts results to PUBLIC_SITE_URL/api/paynow/result.
+      PAYNOW_INTEGRATION_ID: ${PAYNOW_INTEGRATION_ID:-}
+      PAYNOW_INTEGRATION_KEY: ${PAYNOW_INTEGRATION_KEY:-}
+      PAYNOW_AUTH_EMAIL: ${PAYNOW_AUTH_EMAIL:-}
+      PAYNOW_CURRENCY: ${PAYNOW_CURRENCY:-USD}
     depends_on:
       db:
         condition: service_healthy

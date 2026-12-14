@@ -64,7 +64,7 @@ export function PaymentLinkForm({ initial, invoiceNumber, onSubmit, cancelHref }
         </Card>
         <Card title="How to pay" delay={0.1}>
           <TextArea label="Payment instructions" rows={5} value={v.instructions} onChange={set("instructions")} error={errors.instructions} placeholder={"EcoCash: 077 000 0000 (Christus Veritas Technologies)\nBank: … Account: …"} />
-          <p style={{ margin: "12px 0 0", font: "400 13px/1.5 var(--font-sora), sans-serif", color: c.steel }}>Shown on the public pay page. Remembered on this device for the next link.</p>
+          <p style={{ margin: "12px 0 0", font: "400 13px/1.5 var(--font-sora), sans-serif", color: c.steel }}>Shown on the public pay page. Remembered on this device for the next link. When Paynow is set up, USD links also get a "Pay with EcoCash" button, and these become the other way to pay.</p>
         </Card>
       </div>
       <div className="lg:sticky lg:top-6" style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>

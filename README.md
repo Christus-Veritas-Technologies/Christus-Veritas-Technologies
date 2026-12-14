@@ -30,7 +30,10 @@ Public (proxied by the site):
 
 - `POST /claim`: save a project request from `/start`
 - `POST /contact`: save an enquiry
-- `GET /pay/:code`: public view of a payment link
+- `GET /pay/:code`: public view of a payment link (says whether EcoCash is on, and the last EcoCash try)
+- `POST /pay/:code/ecocash`: send an EcoCash prompt through Paynow for the link's amount (`{ phone }`)
+- `GET /pay/:code/payments/:reference`: how an EcoCash payment is going (the pay page asks every few seconds)
+- `POST /paynow/result`: Paynow's result posts (the site proxies `/api/paynow/result` here)
 - `GET /health`
 
 Admin (proxied by the admin app at `/api/admin/*`; everything except sign-in needs the session cookie):
@@ -51,9 +54,19 @@ There are five sections in the sidebar:
 - **Leads**: project requests (with review status) and enquiries (open/handled). "Make customer" turns a request into a customer.
 - **Customers**: list, create, view (billed/owed, invoices, links) and edit.
 - **Invoices**: create with line items, edit, mark sent/paid/void, and print or save as PDF. Numbers are `CVT-00001` onwards.
-- **Payment links**: a shareable `https://<site>/pay/<code>` page showing the amount and how to pay (the instructions you write, e.g. EcoCash or bank details), with a WhatsApp share button. Marking a link paid also marks its invoice paid.
+- **Payment links**: a shareable `https://<site>/pay/<code>` page showing the amount and how to pay, with a WhatsApp share button. With Paynow set up, the page has a "Pay with EcoCash" form; your written instructions (bank details and so on) show under it as the other way to pay. Marking a link paid also marks its invoice paid. The link's page lists its EcoCash payments, with a "Check with Paynow" button.
+- **Invoices** also get a one-tap pay link for the whole amount ("EcoCash pay link"), copied to the clipboard and printed on the invoice as "Pay online with EcoCash".
 
-Payments are confirmed by hand: there's no card or mobile-money gateway yet.
+## EcoCash through Paynow
+
+1. The client opens `/pay/<code>`, types their EcoCash number and taps **Pay with EcoCash**.
+2. The server asks Paynow (`remotetransaction`, method `ecocash`) to send a prompt to that phone for exactly the link's amount, and stores the poll URL Paynow gives back.
+3. The client approves the prompt with their EcoCash PIN. The page asks the API every 4 seconds; the API polls Paynow with the stored poll URL.
+4. When Paynow says paid, for our reference and the exact amount, the link becomes **Paid**, and so does its invoice. The pay page switches to "All settled".
+
+Paynow's result post (to `PUBLIC_SITE_URL/api/paynow/result`) is checked against its hash and only makes the server poll sooner; it never marks anything paid by itself. A background sweep keeps polling pending payments (every 10 s at first, then less often, giving up after 3 days), so a payment is captured even if the client closes the page. A paid answer with the wrong amount is not applied and shows as Failed for you to check.
+
+Settings (server): `PAYNOW_INTEGRATION_ID`, `PAYNOW_INTEGRATION_KEY`, `PAYNOW_AUTH_EMAIL` (all three switch EcoCash on), `PAYNOW_CURRENCY` (`USD` by default; links in other currencies keep written instructions only), `PAYNOW_API_URL` (defaults to `https://www.paynow.co.zw`). `PUBLIC_SITE_URL` must be the live site address, because Paynow posts results there.
 
 ## Local development
 

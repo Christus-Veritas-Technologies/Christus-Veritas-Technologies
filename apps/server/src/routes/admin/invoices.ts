@@ -2,7 +2,9 @@ import prisma, { type Prisma } from "@Christus-Veritas-Technologies/db";
 import { invoiceSchema, invoiceStatuses, invoiceStatusSchema, listQuerySchema } from "@Christus-Veritas-Technologies/validators/admin";
 import { Hono } from "hono";
 
-import { isUniqueError, withTotal } from "../../lib/money";
+import { isUniqueError, linkCode, totalOf, withTotal } from "../../lib/money";
+import { payUrl } from "../../lib/payments";
+import { paynowTakes } from "../../lib/paynow";
 import { fail, validate } from "../../lib/validate";
 
 type Status = (typeof invoiceStatuses)[number];
@@ -21,7 +23,7 @@ const lines = (items: { description: string; quantity: number; unitPrice: number
 const full = {
   customer: true,
   items: { orderBy: { position: "asc" } },
-  paymentLinks: { orderBy: { createdAt: "desc" }, select: { id: true, code: true, amount: true, currency: true, status: true, createdAt: true } },
+  paymentLinks: { orderBy: { createdAt: "desc" }, select: { id: true, code: true, amount: true, currency: true, status: true, createdAt: true, expiresAt: true } },
 } as const satisfies Prisma.InvoiceInclude;
 
 export const invoiceRoutes = new Hono()
@@ -66,7 +68,40 @@ export const invoiceRoutes = new Hono()
   .get("/:id", async (c) => {
     const invoice = await prisma.invoice.findUnique({ where: { id: c.req.param("id") }, include: full });
     if (!invoice) return c.json(fail("Invoice not found."), 404);
-    return c.json({ ok: true as const, invoice: withTotal(invoice) }, 200);
+    const now = new Date();
+    const paymentLinks = invoice.paymentLinks.map((l) => ({ ...l, url: payUrl(l.code), expired: l.status === "ACTIVE" && !!l.expiresAt && l.expiresAt < now }));
+    const total = totalOf(invoice.items);
+    /** The open link for the whole amount, printed on the invoice as "Pay online". */
+    const payLink = paymentLinks.find((l) => l.status === "ACTIVE" && !l.expired && l.amount === total) ?? null;
+    return c.json({ ok: true as const, invoice: { ...withTotal(invoice), paymentLinks, payLink, ecocash: paynowTakes(invoice.currency) } }, 200);
+  })
+  /**
+   * The invoice's pay link: the open one for the whole amount, or a new one. Its /pay page takes
+   * EcoCash through Paynow when Paynow is set up for the invoice's currency.
+   */
+  .post("/:id/payment-link", async (c) => {
+    const invoice = await prisma.invoice.findUnique({ where: { id: c.req.param("id") }, include: { items: { select: { quantity: true, unitPrice: true } } } });
+    if (!invoice) return c.json(fail("Invoice not found."), 404);
+    if (invoice.status === "PAID" || invoice.status === "VOID") return c.json(fail("That invoice is already closed."), 409);
+    const amount = totalOf(invoice.items);
+    const existing = await prisma.paymentLink.findFirst({
+      where: { invoiceId: invoice.id, status: "ACTIVE", amount, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, code: true },
+    });
+    if (existing) return c.json({ ok: true as const, created: false, link: { ...existing, url: payUrl(existing.code) } }, 200);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const link = await prisma.paymentLink.create({
+          data: { code: linkCode(), title: `Invoice ${invoice.number}`, amount, currency: invoice.currency, invoiceId: invoice.id, customerId: invoice.customerId },
+          select: { id: true, code: true },
+        });
+        return c.json({ ok: true as const, created: true, link: { ...link, url: payUrl(link.code) } }, 201);
+      } catch (e) {
+        if (!isUniqueError(e)) throw e;
+      }
+    }
+    return c.json(fail("Couldn't create a unique link. Try again."), 500);
   })
   /** Replaces the invoice's details and items. Paid and void invoices are locked. */
   .put("/:id", validate("json", invoiceSchema), async (c) => {

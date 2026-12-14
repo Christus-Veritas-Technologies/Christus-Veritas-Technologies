@@ -28,6 +28,15 @@ export default function Invoice() {
     onSuccess: (r) => { toast.success(r.status === "PAID" ? "Marked paid" : r.status === "SENT" ? "Marked sent" : r.status === "VOID" ? "Invoice voided" : "Back to draft"); invalidate(); },
     onError: (e) => toast.error(e.message),
   });
+  const payLink = useMutation({
+    mutationFn: () => call(api.invoices[":id"]["payment-link"].$post({ param: { id } })),
+    onSuccess: async (r) => {
+      await invalidate();
+      try { await navigator.clipboard.writeText(r.link.url); toast.success(r.created ? "Pay link created and copied" : "Pay link copied"); }
+      catch { toast.success(r.created ? "Pay link created" : "This invoice already has a pay link"); }
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const remove = useMutation({
     mutationFn: () => call(api.invoices[":id"].$delete({ param: { id } })),
     onSuccess: async () => { await invalidate(); toast.success("Draft deleted"); router.push("/invoices"); },
@@ -50,7 +59,8 @@ export default function Invoice() {
         {open && <Button variant="secondary" href={`/invoices/${id}/edit`}>Edit</Button>}
         {inv.status === "SENT" && <Button variant="secondary" onClick={() => setStatus.mutate("DRAFT")} disabled={busy}>Back to draft</Button>}
         {inv.status === "DRAFT" && <Button variant="primary" onClick={() => setStatus.mutate("SENT")} disabled={busy}>Mark sent</Button>}
-        {open && <Button variant="secondary" href={`/payment-links/new?invoice=${id}`}>Payment link</Button>}
+        {open && <Button variant="secondary" href={`/payment-links/new?invoice=${id}`}>Custom link</Button>}
+        {open && <Button variant="primary" onClick={() => payLink.mutate()} disabled={payLink.isPending}>{inv.payLink ? "Copy pay link" : inv.ecocash ? "EcoCash pay link" : "Pay link"}</Button>}
         {open && <Button variant="neon" dot onClick={() => setStatus.mutate("PAID")} disabled={busy}>Mark paid</Button>}
       </PageHeader>
 
@@ -94,6 +104,15 @@ export default function Invoice() {
               <span className="grad-text" style={{ font: "800 clamp(28px, 4vw, 40px)/1 var(--font-sora), sans-serif", letterSpacing: "-0.04em" }}>{money(inv.total, inv.currency)}</span>
             </div>
           </div>
+          {open && inv.payLink && (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "18px 20px", borderRadius: 18, border: `1.5px solid ${c.line}` }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+                <span style={mono}>{inv.ecocash ? "Pay online with EcoCash" : "Pay online"}</span>
+                <a href={inv.payLink.url} target="_blank" rel="noopener noreferrer" style={{ font: "600 15px/1.3 var(--font-sora), sans-serif", color: c.blue, overflowWrap: "anywhere" }}>{inv.payLink.url.replace(/^https?:\/\//, "")}</a>
+              </div>
+              <span style={{ font: "400 13px/1.45 var(--font-sora), sans-serif", color: c.steel }}>Reference {inv.payLink.code}</span>
+            </div>
+          )}
           {inv.notes && <div style={{ padding: "18px 20px", borderRadius: 18, background: c.surface, font: "400 14px/1.6 var(--font-sora), sans-serif", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{inv.notes}</div>}
           <span style={{ font: "400 12.5px/1.5 var(--font-sora), sans-serif", color: c.ash }}>Christus Veritas Technologies · Mutare, Zimbabwe · christusveritastech.co.zw</span>
         </div>
@@ -103,7 +122,7 @@ export default function Invoice() {
         <DataList rows={inv.paymentLinks} href={(r) => `/payment-links/${r.id}`}
           columns={[{ header: "Code", cell: (r) => r.code }, { header: "Created", cell: (r) => date(r.createdAt) }, { header: "Amount", cell: (r) => money(r.amount, r.currency), align: "right" }, { header: "Status", cell: (r) => <StatusBadge status={r.status} />, align: "right" }]}
           mobile={(r) => ({ title: r.code, sub: date(r.createdAt), value: money(r.amount, r.currency), badge: <StatusBadge status={r.status} /> })}
-          empty={<Empty title="No payment link yet" body="Create one to share a pay page for this invoice on WhatsApp." action={open && <Button variant="neon" size="sm" dot href={`/payment-links/new?invoice=${id}`}>Create payment link</Button>} />} />
+          empty={<Empty title="No payment link yet" body={inv.ecocash ? "Create one to share a pay page where the client can pay this invoice with EcoCash." : "Create one to share a pay page for this invoice on WhatsApp."} action={open && <Button variant="neon" size="sm" dot onClick={() => payLink.mutate()} disabled={payLink.isPending}>Create pay link</Button>} />} />
       </Card>
     </Page>
   );

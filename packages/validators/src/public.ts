@@ -40,6 +40,12 @@ export const contactSchema = z.object({
 });
 export type ContactInput = z.input<typeof contactSchema>;
 
+/** "Pay with EcoCash" on a /pay/<code> page: the number the prompt goes to. */
+export const ecocashSchema = z.object({
+  phone: z.string({ error: "Enter your EcoCash number" }).trim().min(9, "Enter your EcoCash number, like 077 123 4567").max(20, "Enter your EcoCash number, like 077 123 4567"),
+});
+export type EcocashInput = z.input<typeof ecocashSchema>;
+
 /** First error message per field, for showing next to inputs. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

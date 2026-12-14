@@ -17,6 +17,17 @@ export const env = createEnv({
     PUBLIC_SITE_URL: z.url().default("https://christusveritastech.co.zw"),
     /** Comma-separated browser origins allowed to call the API directly (front ends normally proxy instead). */
     CORS_ORIGIN: z.string().optional(),
+    /**
+     * Paynow (paynow.co.zw), for EcoCash on the /pay/<code> pages. Pay pages offer EcoCash only when
+     * the ID, key and auth email are all set; otherwise they show the written instructions alone.
+     */
+    PAYNOW_INTEGRATION_ID: z.string().min(1).optional(),
+    PAYNOW_INTEGRATION_KEY: z.string().min(1).optional(),
+    /** The email on CVT's Paynow account: Paynow wants one with every EcoCash payment. */
+    PAYNOW_AUTH_EMAIL: z.email().optional(),
+    /** The currency the Paynow integration takes. Links in another currency keep the written instructions only. */
+    PAYNOW_CURRENCY: z.enum(["USD", "ZWG"]).default("USD"),
+    PAYNOW_API_URL: z.url().default("https://www.paynow.co.zw"),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

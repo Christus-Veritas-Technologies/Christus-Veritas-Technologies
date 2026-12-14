@@ -56,6 +56,33 @@ const { link } = await call("POST", "/admin/payment-links", { ...draft, instruct
 const pub = await call("GET", `/pay/${link.code.toLowerCase()}`, undefined, 200);
 assert.equal(pub.link.status, "ACTIVE");
 
+// EcoCash through Paynow. CI sets no Paynow keys, so the pay page offers written instructions only.
+const paynowOn = Boolean(process.env.PAYNOW_INTEGRATION_KEY);
+assert.equal(pub.link.ecocash, paynowOn, "EcoCash is offered only when Paynow is set up");
+assert.equal(pub.link.latestPayment, null);
+const badPhone = await call("POST", `/pay/${link.code}/ecocash`, { phone: "12345678901" }, 400);
+assert.ok(badPhone.errors.phone, "a number that isn't a Zimbabwean mobile is refused");
+if (!paynowOn) await call("POST", `/pay/${link.code}/ecocash`, { phone: "077 123 4567" }, 503);
+await call("GET", `/pay/${link.code}/payments/NOPE-0000`, undefined, 404);
+const forged = await fetch(`${base}/paynow/result`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: `reference=${link.code}-AAAA&status=Paid&hash=ABC` });
+assert.equal(forged.status, 400, "a Paynow result post with a bad hash is refused");
+console.log("ok  POST /paynow/result (bad hash) → 400");
+const withPayments = await call("GET", `/admin/payment-links/${link.id}`, undefined, 200);
+assert.deepEqual(withPayments.link.payments, []);
+
+// The invoice's one-tap pay link reuses the open link for the whole amount.
+const reused = await call("POST", `/admin/invoices/${invoice.id}/payment-link`, undefined, 200);
+assert.equal(reused.created, false);
+assert.equal(reused.link.id, link.id);
+const withLink = await call("GET", `/admin/invoices/${invoice.id}`, undefined, 200);
+assert.equal(withLink.invoice.payLink.code, link.code, "the invoice shows its pay link");
+const { invoice: second } = await call("POST", "/admin/invoices", { customerId, items: [{ description: "Support", quantity: 2, unitPrice: 2500 }] }, 201);
+const made = await call("POST", `/admin/invoices/${second.id}/payment-link`, undefined, 201);
+assert.equal(made.created, true);
+const madePublic = await call("GET", `/pay/${made.link.code}`, undefined, 200);
+assert.equal(madePublic.link.amount, 5000, "the invoice's pay link is for its whole total");
+assert.equal(madePublic.link.invoice.number, second.number);
+
 await call("POST", `/admin/payment-links/${link.id}/status`, { status: "PAID" }, 200);
 const paid = await call("GET", `/admin/invoices/${invoice.id}`, undefined, 200);
 assert.equal(paid.invoice.status, "PAID", "paying the link pays its invoice");

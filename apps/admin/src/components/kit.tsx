@@ -94,6 +94,7 @@ const statusMap: Record<string, { label: string; tone: Tone }> = {
   DRAFT: { label: "Draft", tone: "grey" }, SENT: { label: "Sent", tone: "blue" }, PAID: { label: "Paid", tone: "green" }, VOID: { label: "Void", tone: "red" },
   ACTIVE: { label: "Active", tone: "cyan" }, CANCELLED: { label: "Cancelled", tone: "red" }, EXPIRED: { label: "Expired", tone: "grey" },
   OPEN: { label: "Open", tone: "cyan" }, HANDLED: { label: "Handled", tone: "green" },
+  PENDING: { label: "Waiting", tone: "blue" }, FAILED: { label: "Failed", tone: "red" },
 };
 export function StatusBadge({ status }: { status: string }) {
   const s = statusMap[status] ?? { label: status, tone: "grey" as const };

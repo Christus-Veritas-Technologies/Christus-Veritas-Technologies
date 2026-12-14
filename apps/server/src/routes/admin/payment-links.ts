@@ -1,14 +1,15 @@
 import prisma from "@Christus-Veritas-Technologies/db";
-import { env } from "@Christus-Veritas-Technologies/env/api";
 import { listQuerySchema, paymentLinkSchema, paymentLinkStatuses, paymentLinkStatusSchema } from "@Christus-Veritas-Technologies/validators/admin";
 import { Hono } from "hono";
 
 import { isUniqueError, linkCode, totalOf } from "../../lib/money";
+import { adminPayment, payUrl, refreshPayment } from "../../lib/payments";
+import { paynowTakes } from "../../lib/paynow";
 import { fail, validate } from "../../lib/validate";
 
 type Status = (typeof paymentLinkStatuses)[number];
 const isStatus = (s?: string): s is Status => !!s && (paymentLinkStatuses as readonly string[]).includes(s);
-const urlFor = (code: string) => `${env.PUBLIC_SITE_URL.replace(/\/$/, "")}/pay/${code}`;
+const urlFor = payUrl;
 
 export const paymentLinkRoutes = new Hono()
   .get("/", validate("query", listQuerySchema), async (c) => {
@@ -62,10 +63,25 @@ export const paymentLinkRoutes = new Hono()
   .get("/:id", async (c) => {
     const link = await prisma.paymentLink.findUnique({
       where: { id: c.req.param("id") },
-      include: { customer: { select: { id: true, name: true, phone: true, email: true } }, invoice: { select: { id: true, number: true, status: true } } },
+      include: {
+        customer: { select: { id: true, name: true, phone: true, email: true } },
+        invoice: { select: { id: true, number: true, status: true } },
+        paynowPayments: { orderBy: { createdAt: "desc" }, take: 50 },
+      },
     });
     if (!link) return c.json(fail("Payment link not found."), 404);
-    return c.json({ ok: true as const, link: { ...link, url: urlFor(link.code) } }, 200);
+    const { paynowPayments, ...rest } = link;
+    return c.json({
+      ok: true as const,
+      link: { ...rest, url: urlFor(link.code), ecocash: paynowTakes(link.currency), payments: paynowPayments.map(adminPayment) },
+    }, 200);
+  })
+  /** Asks Paynow again about one EcoCash payment (also catches a late payment on a failed one). */
+  .post("/:id/payments/:paymentId/check", async (c) => {
+    const payment = await prisma.paynowPayment.findFirst({ where: { id: c.req.param("paymentId"), paymentLinkId: c.req.param("id") }, select: { id: true } });
+    if (!payment) return c.json(fail("Payment not found."), 404);
+    const fresh = await refreshPayment(payment.id, { force: true, recheck: true });
+    return c.json({ ok: true as const, payment: adminPayment(fresh) }, 200);
   })
   /** Marks the link paid (settling its invoice) or cancels / reopens it. */
   .post("/:id/status", validate("json", paymentLinkStatusSchema), async (c) => {

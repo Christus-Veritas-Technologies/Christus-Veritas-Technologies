@@ -4,6 +4,7 @@ import { money, date } from "@Christus-Veritas-Technologies/brand/format";
 
 import { NeonPanel, Eyebrow, Dot } from "@/components/brand/Neon";
 import { CVTMark } from "@/components/brand/CVTMark";
+import { EcocashPay } from "@/components/pay/EcocashPay";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { Section } from "@/components/ui/Motion";
@@ -54,14 +55,19 @@ export default async function Pay({ params }: PageProps<"/pay/[code]">) {
             <Eyebrow>How to pay</Eyebrow>
             <h2 style={{ margin: 0, font: "800 clamp(28px, 3.6vw, 40px)/1.05 var(--font-sora), sans-serif", letterSpacing: "-0.04em" }}>Pay {money(link.amount, link.currency)} to {company.name}.</h2>
           </div>
-          <div style={{ padding: "22px 24px", background: c.surface, border: `1.5px solid ${c.line}`, borderRadius: 20, font: "500 16px/1.65 var(--font-sora), sans-serif", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
-            {link.instructions || "We'll send you payment details on WhatsApp. Reply with your reference code once you've paid."}
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, font: "400 15px/1.6 var(--font-sora), sans-serif", color: c.steel }}>
-            <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}><Dot />Use <b style={{ color: c.ink }}>{link.code}</b> as your payment reference.</span>
-            <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}><Dot />Send us your proof of payment and we&apos;ll confirm it on this page.</span>
-          </div>
-          {whatsapp && <div><Button variant="neon" href={whatsapp} dot size="lg">I&apos;ve paid, tell CVT</Button></div>}
+          {link.ecocash && <EcocashPay code={link.code} amount={link.amount} currency={link.currency} latest={link.latestPayment} />}
+          {/* With EcoCash on, the written details are the other way to pay; without it, they're the only way. */}
+          {(!link.ecocash || link.instructions) && (<>
+            {link.ecocash && <Eyebrow>Or pay another way</Eyebrow>}
+            <div style={{ padding: "22px 24px", background: c.surface, border: `1.5px solid ${c.line}`, borderRadius: 20, font: "500 16px/1.65 var(--font-sora), sans-serif", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+              {link.instructions || "We'll send you payment details on WhatsApp. Reply with your reference code once you've paid."}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, font: "400 15px/1.6 var(--font-sora), sans-serif", color: c.steel }}>
+              <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}><Dot />Use <b style={{ color: c.ink }}>{link.code}</b> as your payment reference.</span>
+              <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}><Dot />Send us your proof of payment and we&apos;ll confirm it on this page.</span>
+            </div>
+            {whatsapp && <div><Button variant={link.ecocash ? "secondary" : "neon"} href={whatsapp} dot size="lg">I&apos;ve paid, tell CVT</Button></div>}
+          </>)}
         </>) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <h2 style={{ margin: 0, font: "800 clamp(28px, 3.6vw, 40px)/1.05 var(--font-sora), sans-serif", letterSpacing: "-0.04em" }}>{link.status === "PAID" ? "All settled." : "Nothing to pay here."}</h2>
