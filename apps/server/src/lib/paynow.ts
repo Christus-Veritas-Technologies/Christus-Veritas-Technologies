@@ -62,14 +62,29 @@ export function paymentOutcome(status: string | undefined): "PAID" | "PENDING" |
   return "PENDING";
 }
 
-async function post(url: string, fields: PaynowFields | null): Promise<PaynowFields> {
+type Answer = { fields: PaynowFields; httpStatus: number; text: string };
+
+async function post(url: string, fields: PaynowFields | null): Promise<Answer> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: fields ? new URLSearchParams(fields).toString() : "",
     signal: AbortSignal.timeout(20_000),
   });
-  return parsePaynowFields(await response.text());
+  const text = await response.text();
+  return { fields: parsePaynowFields(text), httpStatus: response.status, text };
+}
+
+/** Paynow's answer for the logs, without its hash: HTTP status, then the fields (or the start of the page it sent). */
+function describe({ fields, httpStatus, text }: Answer): string {
+  const looksLikeFields = "status" in fields;
+  const shown = looksLikeFields
+    ? Object.entries(fields)
+        .filter(([name]) => name !== "hash")
+        .map(([name, value]) => `${name}=${JSON.stringify(value)}`)
+        .join(" ")
+    : JSON.stringify(text.replace(/\s+/g, " ").slice(0, 300));
+  return `HTTP ${httpStatus} ${shown}`;
 }
 
 const signed = (fields: PaynowFields) => ({ ...fields, hash: paynowHash(fields, env.PAYNOW_INTEGRATION_KEY ?? "") });
@@ -81,7 +96,7 @@ export type Started = { ok: true; pollUrl: string; instructions?: string; paynow
  * `info` shows on the payer's statement and in Paynow.
  */
 export async function startEcocash(input: { reference: string; amount: number; info: string; phone: string; resultUrl: string; returnUrl: string }): Promise<Started> {
-  const fields = await post(
+  const answer = await post(
     `${env.PAYNOW_API_URL.replace(/\/$/, "")}/interface/remotetransaction`,
     signed({
       resulturl: input.resultUrl,
@@ -89,15 +104,23 @@ export async function startEcocash(input: { reference: string; amount: number; i
       reference: input.reference,
       amount: (input.amount / 100).toFixed(2),
       id: env.PAYNOW_INTEGRATION_ID ?? "",
-      additionalinfo: input.info.replace(/[^A-Za-z0-9 -]+/g, "-").slice(0, 100),
+      // Letters, digits and dashes only, as in Webnook's working integration: Paynow hashes what it decodes.
+      additionalinfo: input.info.replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 100),
       authemail: env.PAYNOW_AUTH_EMAIL ?? "",
       phone: input.phone,
       method: "ecocash",
       status: "Message",
     }),
   );
-  if ((fields.status ?? "").toLowerCase() !== "ok") return { ok: false, error: fields.error || "Paynow couldn't start the payment." };
-  if (!verifyPaynowHash(fields)) return { ok: false, error: "Paynow's answer didn't check out. Please try again." };
+  const { fields } = answer;
+  if ((fields.status ?? "").toLowerCase() !== "ok") {
+    console.warn(`[paynow] ${input.reference}: Paynow refused the EcoCash prompt (integration ${env.PAYNOW_INTEGRATION_ID}, auth email ${env.PAYNOW_AUTH_EMAIL}, ${input.phone}, ${input.amount / 100}): ${describe(answer)}`);
+    return { ok: false, error: fields.error || "Paynow couldn't start the payment." };
+  }
+  if (!verifyPaynowHash(fields)) {
+    console.warn(`[paynow] ${input.reference}: Paynow said Ok but its hash didn't match ours, so PAYNOW_INTEGRATION_KEY is likely wrong. The prompt may still reach the phone: ${describe(answer)}`);
+    return { ok: false, error: "Paynow's answer didn't check out. Please try again." };
+  }
   return { ok: true, pollUrl: fields.pollurl ?? "", instructions: fields.instructions, paynowReference: fields.paynowreference };
 }
 
@@ -105,8 +128,12 @@ export type Poll = { reference?: string; amount?: string; paynowReference?: stri
 
 /** Asks Paynow how a payment is going. Null when the answer can't be trusted (bad hash, error). */
 export async function pollPayment(pollUrl: string): Promise<Poll | null> {
-  const fields = await post(pollUrl, null);
-  if ((fields.status ?? "").toLowerCase() === "error" || !verifyPaynowHash(fields)) return null;
+  const answer = await post(pollUrl, null);
+  const { fields } = answer;
+  if ((fields.status ?? "").toLowerCase() === "error" || !verifyPaynowHash(fields)) {
+    console.warn(`[paynow] poll answer not usable: ${describe(answer)}`);
+    return null;
+  }
   return { reference: fields.reference, amount: fields.amount, paynowReference: fields.paynowreference, status: fields.status, outcome: paymentOutcome(fields.status) };
 }
 
